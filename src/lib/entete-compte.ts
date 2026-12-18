@@ -65,6 +65,9 @@ export function brancherMenuCompte(): void {
     if (evenement.key === 'Escape' && menu.open) {
       menu.open = false;
       resume.focus();
+      // La touche est prise : le chat ou la carte des nouveautés ne se
+      // ferment pas du même appui (lib/couches.ts, echapLibre).
+      evenement.preventDefault();
     }
   });
 

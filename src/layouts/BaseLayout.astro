@@ -518,7 +518,11 @@ const courant = (href: string) =>
         };
 
         document.addEventListener('keydown', (evenement) => {
-          if (evenement.key === 'Escape') fermer();
+          if (evenement.key !== 'Escape' || !menu.open) return;
+          fermer();
+          // La touche est prise : le chat ou la carte des nouveautés ne se
+          // ferment pas du même appui (lib/couches.ts, echapLibre).
+          evenement.preventDefault();
         });
 
         /*

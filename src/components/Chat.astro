@@ -339,8 +339,19 @@ const salons = [
   fenetre.querySelector('[data-fermer-chat]')!.addEventListener('click', () => fermer());
   voile.addEventListener('click', () => fermer());
   fenetre.addEventListener('keydown', (evenement) => {
-    if (evenement.key === 'Escape') fermer();
+    if (evenement.key !== 'Escape') return;
+    fermer();
+    // La touche est prise : la carte des nouveautés, qui reparaît à la
+    // fermeture du chat, ne se ferme pas du même appui.
+    evenement.preventDefault();
   });
+  // Un menu de l'en-tête qui s'ouvre ferme le chat : son panneau passerait
+  // sous la fenêtre (en-tête 6, chat 7), le focus caché. Une couche à la fois.
+  for (const menu of document.querySelectorAll<HTMLDetailsElement>('header details')) {
+    menu.addEventListener('toggle', () => {
+      if (menu.open && ouverte) fermer(false);
+    });
+  }
   // Depuis la page aussi, si la touche est libre (lib/couches.ts), et sans
   // déplacer le focus : on garde sa place dans la page.
   document.addEventListener('keydown', (evenement) => {
@@ -467,7 +478,8 @@ const salons = [
 
   /* Celui du menu : le contenu sous la fenêtre est inerte, le voile le dit.
      Sous l'en-tête (6), qui reste utilisable, et sous la fenêtre (7). Le
-     script ne l'affiche que sous 40rem. */
+     script ne l'affiche que sous 40rem ; il ne se voit, et ne se touche,
+     que sur un écran plus haut que la fenêtre, vers 700 px. */
   .voile-chat {
     position: fixed;
     inset: 0;
