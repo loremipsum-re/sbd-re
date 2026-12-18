@@ -92,6 +92,7 @@ const salons = [
   import { afficher, api } from '../lib/api-compte';
   import { brancherBarresSmileys, messageEnNoeuds } from '../lib/barre-smileys';
   import { brancherSuggestionsPseudo } from '../lib/suggestions-pseudo';
+  import { lireChoix } from '../lib/consentement';
   import { echapLibre } from '../lib/couches';
 
   // « @ » propose des pseudos dans le chat et, la fenêtre étant sur toutes
@@ -327,12 +328,15 @@ const salons = [
     // d'eux l'a (BaseLayout). Il revient à la commande qui a ouvert le chat,
     // « Ouvrir le chat » de /communaute/ par exemple, sinon au bouton du coin.
     if (rendreFocus) {
-      // Tant que la bannière de consentement est là, BaseLayout masque le
-      // bouton du coin, qu'elle recouvre : le focus va au titre de la bannière.
+      // La bannière de consentement, effacée pendant le chat, revient tant
+      // que rien n'est choisi ; BaseLayout masque alors le bouton du coin,
+      // qu'elle recouvre. Elle est donc affichée tout de suite, et le focus
+      // va à son titre plutôt qu'à un bouton masqué.
       const banniere = document.querySelector<HTMLElement>('[data-banniere-consentement]');
-      const lanceurMasque = banniere !== null && !banniere.hidden;
       const titreBanniere = banniere?.querySelector<HTMLElement>('h2');
-      const repli = lanceurMasque && titreBanniere ? titreBanniere : lanceur;
+      const revient = banniere !== null && titreBanniere != null && lireChoix() === null;
+      if (revient) banniere.hidden = false;
+      const repli = revient ? titreBanniere : lanceur;
       (origine?.isConnected && !origine.closest('[hidden]') && origine !== lanceur ? origine : repli).focus();
     }
     origine = null;
@@ -512,10 +516,6 @@ const salons = [
     gap: var(--space-2);
     height: min(40rem, calc(100dvh - 4rem));
     padding: var(--space-3) var(--space-4) var(--space-4);
-    /* Au-dessus de la bannière de consentement tant qu'elle est là, sans quoi
-       le bas de la fenêtre passait dessous (lib/couches.ts, --reserve-bas). */
-    bottom: var(--reserve-bas, 0px);
-    max-height: calc(100dvh - 4rem - var(--reserve-bas, 0px));
     border-top: 2px solid var(--border);
     background: var(--surface);
     color: var(--text);
@@ -524,11 +524,11 @@ const salons = [
   @media (min-width: 40rem) {
     .chat-flottant {
       right: var(--space-4);
-      bottom: calc(var(--space-4) + var(--reserve-bas, 0px));
+      bottom: var(--space-4);
       left: auto;
       width: min(24rem, calc(100vw - 2 * var(--space-4)));
       height: 34rem;
-      max-height: calc(100dvh - 6rem - var(--reserve-bas, 0px));
+      max-height: calc(100dvh - 6rem);
       border: 2px solid var(--border);
       border-radius: var(--radius-lg);
     }

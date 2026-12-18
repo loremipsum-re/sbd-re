@@ -11,8 +11,6 @@
  *     qui prend le focus remonte au-dessus d'elle ;
  *   - en fin de document, par le rembourrage du bas de `body` : le pied de
  *     page peut lui aussi remonter au-dessus, la page ayant de quoi défiler.
- * La variable `--reserve-bas` de la racine porte la même valeur : la fenêtre
- * du chat, fixe elle aussi, s'en sert pour se poser au-dessus de la bannière.
  * Une couche masquée rend la place.
  */
 
@@ -30,7 +28,6 @@ const ajuster = () => {
   }
   const valeur = reserve > 0 ? `${Math.ceil(reserve)}px` : '';
   document.documentElement.style.scrollPaddingBottom = valeur;
-  document.documentElement.style.setProperty('--reserve-bas', valeur || '0px');
   document.body.style.paddingBottom = valeur;
 };
 

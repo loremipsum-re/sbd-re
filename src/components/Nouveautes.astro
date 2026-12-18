@@ -91,12 +91,18 @@ const annonces = JOURNAL.filter((e) => e.nature === 'fonction' && e.version).sli
       let fermee = false;
       const banniere = document.querySelector<HTMLElement>('[data-banniere-consentement]');
       const chat = document.querySelector<HTMLElement>('#chat-flottant');
+      const menus = document.querySelectorAll<HTMLDetailsElement>('header details');
       const montrer = () => {
-        carte.hidden = fermee || (banniere !== null && !banniere.hidden) || (chat !== null && !chat.hidden);
+        // Une couche à la fois : ni avec la bannière, ni avec le chat, ni avec
+        // un menu de l'en-tête, dont elle recouvrait le panneau.
+        const menuOuvert = [...menus].some((menu) => menu.open);
+        carte.hidden = fermee || menuOuvert || (banniere !== null && !banniere.hidden) || (chat !== null && !chat.hidden);
         // Sur un écran très court (320 × 568), elle en couvrirait plus de la
         // moitié et le focus passerait dessous quoi qu'on réserve : elle attend
         // un écran plus grand, ou la page des mises à jour. Non marquée vue.
-        if (!carte.hidden && carte.offsetHeight > innerHeight / 2) carte.hidden = true;
+        // Sauf si elle a le focus : il tomberait sur body.
+        const focus = carte.contains(document.activeElement);
+        if (!carte.hidden && !focus && carte.offsetHeight > innerHeight / 2) carte.hidden = true;
       };
       const fermer = () => {
         fermee = true;
@@ -114,6 +120,7 @@ const annonces = JOURNAL.filter((e) => e.nature === 'fonction' && e.version).sli
       reserverEnBas(carte);
       document.addEventListener('sbd:consentement', () => setTimeout(montrer));
       document.addEventListener('sbd:chat', montrer);
+      for (const menu of menus) menu.addEventListener('toggle', montrer);
       // Une rotation en paysage peut lui faire dépasser la moitié de l'écran.
       addEventListener('resize', montrer);
       // Après la bannière, qui décide de son affichage au chargement.

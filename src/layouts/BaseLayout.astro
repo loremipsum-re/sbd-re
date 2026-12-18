@@ -579,6 +579,11 @@ const courant = (href: string) =>
         // (audit Sumi du 18 décembre 2026, vérification du n° 4).
         const banniere = document.querySelector<HTMLElement>('[data-banniere-consentement]');
         const masques = () => chatOuvert() || banniere?.hidden === false;
+        // Sur téléphone, la carte « Nouveau sur sbd.re » se pose au-dessus de
+        // « Chat » et « Proposer », pile sur le retour en haut : il s'efface.
+        const carte = document.querySelector<HTMLElement>('[data-nouveautes]');
+        const etroit = matchMedia('(max-width: 39.999rem)');
+        const sousLaCarte = () => carte?.hidden === false && etroit.matches;
         const colonne = document.querySelector<HTMLElement>('main .wrap') ?? document.querySelector('main');
 
         // Un seuil généreux : sous 600 px de défilement, le haut de page est
@@ -622,13 +627,15 @@ const courant = (href: string) =>
           else if (y > repere + PAS) visibles = false;
           if (y < SEUIL || Math.abs(y - repere) > PAS) repere = y;
           const ouvert = masques();
-          for (const b of boutons) b.hidden = ouvert || !visibles;
+          for (const b of boutons) b.hidden = ouvert || sousLaCarte() || !visibles;
           for (const b of toujours) b.hidden = ouvert || (y >= SEUIL && !visibles);
         };
 
         // components/Chat.astro prévient à l'ouverture et à la fermeture.
         document.addEventListener('sbd:chat', basculer);
-        if (banniere) new MutationObserver(basculer).observe(banniere, { attributes: true, attributeFilter: ['hidden'] });
+        for (const couche of [banniere, carte]) {
+          if (couche) new MutationObserver(basculer).observe(couche, { attributes: true, attributeFilter: ['hidden'] });
+        }
 
         // `passive` indique au navigateur que l'écouteur ne bloquera jamais le
         // défilement : sans lui, il doit attendre l'exécution du script avant
