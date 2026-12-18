@@ -1444,6 +1444,24 @@ const courant = (href: string) =>
     background: color-mix(in srgb, var(--accent) 12%, transparent);
   }
 
+  /*
+   * DE 48 À 54rem, LES ONGLETS PERDENT LEUR ICÔNE ET RESSERRENT LEUR BLANC.
+   * Le seuil de 48rem a été mesuré avant le bouton « Connexion » : à 768 px,
+   * chez un visiteur, les trois onglets demandaient 408 px pour 330, et
+   * « Connexion » recouvrait « Catégories » de 63 px. L'icône est décorative,
+   * le libellé reste. Relevé le 18 décembre 2026, en vérifiant le lot 1 de
+   * l'audit Sumi.
+   */
+  @media (min-width: 48rem) and (max-width: 53.99rem) {
+    .nav-large a {
+      padding-inline: var(--space-2);
+    }
+
+    .nav-large a :global(.icone) {
+      display: none;
+    }
+  }
+
   main {
     padding-top: var(--space-8);
   }
