@@ -134,8 +134,12 @@
     cursor: pointer;
   }
 
+  /* Le texte fonce au survol : sur l'aplat léger, --accent ne tenait que
+     4,20:1 en thème clair. --accent-hover y fait 7,58:1, et 9,65:1 en
+     sombre. Relevé en contre-vérifiant le lot 1 de l'audit Sumi. */
   .actions button:hover {
     background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent-hover);
   }
 
   /* Sur les écrans étroits, la carte s'étire d'un bord à l'autre : une carte

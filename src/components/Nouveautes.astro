@@ -205,10 +205,13 @@ const annonces = JOURNAL.filter((e) => e.nature === 'fonction' && e.version).sli
     padding: 0 0 0 var(--space-4);
   }
 
+  /* --accent-hover plutôt que --accent : sur le fond de la carte, --accent
+     ne tenait que 4,32:1 en thème clair. 7,79:1 ainsi, 10,48:1 en sombre. */
   a {
     display: inline-flex;
     align-items: center;
     min-height: var(--cible-min);
     font-weight: 700;
+    color: var(--accent-hover);
   }
 </style>
