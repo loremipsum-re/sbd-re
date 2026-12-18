@@ -272,9 +272,15 @@
   text-decoration: none;
 }
 
+/* Le survol assombrit l'aplat, comme `.bouton.primaire` de l'accueil. La
+   couleur du texte est redite : sans elle, `a:hover` de tokens.css passait
+   le libellé à --accent-hover, à 1,25:1 sur le jaune en thème sombre. Audit
+   Sumi du 18 décembre 2026, n° 6. */
 .bouton-nouveau:hover,
 .bouton-nouveau:focus-visible {
-  border-color: var(--accent);
+  border-color: var(--accent-fill-hover);
+  background: var(--accent-fill-hover);
+  color: var(--on-accent);
 }
 
 .pagination {

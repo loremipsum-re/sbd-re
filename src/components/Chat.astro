@@ -419,9 +419,12 @@ const salons = [
     cursor: pointer;
   }
 
+  /* --accent et --accent-fill valent le même jaune en sombre : changer le
+     filet seul ne montrait aucun survol. L'aplat s'assombrit, comme ailleurs. */
   .lanceur-chat:hover,
   .lanceur-chat:focus-visible {
-    border-color: var(--accent);
+    border-color: var(--accent-fill-hover);
+    background: var(--accent-fill-hover);
   }
 
   .lanceur-chat[hidden] {

@@ -792,6 +792,14 @@ const courant = (href: string) =>
     border-color: var(--accent);
   }
 
+  /* L'aplat porte déjà le filet --accent : son survol assombrit le jaune,
+     sans quoi rien ne changeait, dans les deux thèmes. */
+  .acces-compte .acces-principal:hover,
+  .acces-compte .acces-principal:focus-visible {
+    border-color: var(--accent-fill-hover);
+    background: var(--accent-fill-hover);
+    color: var(--on-accent);
+  }
 
   /* Le menu du compte, entre la cloche et le grand menu. Son panneau se
      cale sur lui, à droite, sans couvrir toute la largeur. */
