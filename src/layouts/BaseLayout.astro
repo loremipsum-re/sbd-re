@@ -253,6 +253,16 @@ const courant = (href: string) =>
 
     <a class="evitement" href="#contenu">Aller au contenu</a>
 
+    {/*
+      La bannière de consentement et la carte « Nouveau sur sbd.re » sont
+      fixées en bas de l'écran, mais rendues ICI, juste après le lien
+      d'évitement : au clavier, on les atteint en premier, au lieu de
+      traverser toute la page pour arriver à « Refuser ». Audit Sumi du
+      18 décembre 2026, n° 4 et 8.
+    */}
+    <BanniereConsentement />
+    <Nouveautes />
+
     <header class="entete">
       <div class="wrap barre">
         <a class="marque lien-nu" href="/" aria-label="SBD.re, accueil">
@@ -433,7 +443,6 @@ const courant = (href: string) =>
     </main>
 
     <SiteFooter />
-    <BanniereConsentement />
 
     {/*
       Le bouton de suggestion, partout SAUF sur sa propre page : y proposer
@@ -448,10 +457,6 @@ const courant = (href: string) =>
       serveur que fenêtre ouverte (components/Chat.astro).
     */}
     <Chat />
-
-    {/* Le bref « Nouveau sur sbd.re » des versions qui ajoutent une
-        fonction, une fois par visiteur (components/Nouveautes.astro). */}
-    <Nouveautes />
 
     {/*
       Retour en haut. C'est un LIEN vers l'ancre du haut de page, pas un bouton :
@@ -786,6 +791,7 @@ const courant = (href: string) =>
   .acces-compte a:focus-visible {
     border-color: var(--accent);
   }
+
 
   /* Le menu du compte, entre la cloche et le grand menu. Son panneau se
      cale sur lui, à droite, sans couvrir toute la largeur. */

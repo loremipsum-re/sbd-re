@@ -19,6 +19,10 @@
  * fois, c'est un de trop. Elle s'efface quand le chat s'ouvre.
  *
  * Empilement : 8, au-dessus de la fenêtre du chat (7), sous le voile du menu.
+ *
+ * AU CLAVIER : rendue tôt dans la page (BaseLayout), sa hauteur réservée au
+ * défilement tant qu'elle est visible (lib/couches.ts), et Échap la ferme
+ * d'où que vienne la touche. Audit Sumi du 18 décembre 2026, n° 8.
  */
 import { version } from '../../package.json';
 import { JOURNAL } from '../lib/journal';
@@ -42,6 +46,8 @@ const annonces = JOURNAL.filter((e) => e.nature === 'fonction' && e.version).sli
 </aside>
 
 <script>
+  import { reserverEnBas } from '../lib/couches';
+
   const carte = document.querySelector<HTMLElement>('[data-nouveautes]')!;
   const CLE = 'sbd-version-vue';
   /** La version qui précède l'ouverture de la communauté. */
@@ -95,9 +101,17 @@ const annonces = JOURNAL.filter((e) => e.nature === 'fonction' && e.version).sli
       };
       carte.querySelector('[data-fermer-nouveautes]')!.addEventListener('click', fermer);
       carte.querySelector('[data-voir-nouveautes]')!.addEventListener('click', marquerVue);
-      carte.addEventListener('keydown', (evenement) => {
-        if (evenement.key === 'Escape') fermer();
+      // Échap ferme la carte même quand le focus est ailleurs : elle s'affiche
+      // sans qu'on l'ait demandée. Pas depuis un champ, où Échap vide la
+      // saisie, ni quand un menu de l'en-tête est ouvert : la touche le ferme.
+      document.addEventListener('keydown', (evenement) => {
+        const cible = evenement.target as Element;
+        if (evenement.key !== 'Escape' || carte.hidden || evenement.defaultPrevented) return;
+        if (cible.closest('input, textarea, select, [contenteditable]')) return;
+        if (document.querySelector('header details[open]')) return;
+        fermer();
       });
+      reserverEnBas(carte);
       document.addEventListener('sbd:consentement', () => setTimeout(montrer));
       document.addEventListener('sbd:chat', montrer);
       // Après la bannière, qui décide de son affichage au chargement.
