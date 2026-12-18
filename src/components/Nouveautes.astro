@@ -114,6 +114,8 @@ const annonces = JOURNAL.filter((e) => e.nature === 'fonction' && e.version).sli
       reserverEnBas(carte);
       document.addEventListener('sbd:consentement', () => setTimeout(montrer));
       document.addEventListener('sbd:chat', montrer);
+      // Une rotation en paysage peut lui faire dépasser la moitié de l'écran.
+      addEventListener('resize', montrer);
       // Après la bannière, qui décide de son affichage au chargement.
       setTimeout(montrer);
     }
