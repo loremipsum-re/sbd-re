@@ -21,6 +21,7 @@ par GitHub Actions.
 - [docs/comptes.md](docs/comptes.md) : le plan de travail des comptes, profils et chat, arrêté le 6 novembre 2026. Modèle de données, règles d'accès, parcours, phases pas à pas. Il remplace une partie de communaute.md.
 - [docs/forum.md](docs/forum.md) : le plan du forum, du fil, des notifications et du chat revu, préparé le 7 novembre 2026. Catégories proposées et questions ouvertes, rien de construit.
 - [docs/architecture.md](docs/architecture.md) : la forme d'ensemble du système, ses points fragiles classés, et les signaux qui imposeront de la revoir.
+- [docs/audit-sumi.md](docs/audit-sumi.md) : l'audit de design Sumi du 18 décembre 2026, 68/100. Feuille de route numérotée de 1 à 60, trois décisions à reconsidérer, motifs systémiques. Un commit qui corrige un constat cite son numéro.
 
 ## Attentes de travail
 
