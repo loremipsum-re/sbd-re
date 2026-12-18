@@ -93,6 +93,10 @@ const annonces = JOURNAL.filter((e) => e.nature === 'fonction' && e.version).sli
       const chat = document.querySelector<HTMLElement>('#chat-flottant');
       const montrer = () => {
         carte.hidden = fermee || (banniere !== null && !banniere.hidden) || (chat !== null && !chat.hidden);
+        // Sur un écran très court (320 × 568), elle en couvrirait plus de la
+        // moitié et le focus passerait dessous quoi qu'on réserve : elle attend
+        // un écran plus grand, ou la page des mises à jour. Non marquée vue.
+        if (!carte.hidden && carte.offsetHeight > innerHeight / 2) carte.hidden = true;
       };
       const fermer = () => {
         fermee = true;

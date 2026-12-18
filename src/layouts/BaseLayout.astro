@@ -570,6 +570,11 @@ const courant = (href: string) =>
         // Lu sur la page à chaque fois : aucun ordre de chargement entre ce
         // script et celui du chat n'est garanti.
         const chatOuvert = () => document.querySelector<HTMLElement>('#chat-flottant')?.hidden === false;
+        // La bannière de consentement recouvre le coin des boutons : tant
+        // qu'elle est là, ils s'effacent, sans quoi le focus passait dessous
+        // (audit Sumi du 18 décembre 2026, vérification du n° 4).
+        const banniere = document.querySelector<HTMLElement>('[data-banniere-consentement]');
+        const masques = () => chatOuvert() || banniere?.hidden === false;
         const colonne = document.querySelector<HTMLElement>('main .wrap') ?? document.querySelector('main');
 
         // Un seuil généreux : sous 600 px de défilement, le haut de page est
@@ -612,13 +617,14 @@ const courant = (href: string) =>
           else if (!empietent || enBas || focus || y < repere - PAS) visibles = true;
           else if (y > repere + PAS) visibles = false;
           if (y < SEUIL || Math.abs(y - repere) > PAS) repere = y;
-          const ouvert = chatOuvert();
+          const ouvert = masques();
           for (const b of boutons) b.hidden = ouvert || !visibles;
           for (const b of toujours) b.hidden = ouvert || (y >= SEUIL && !visibles);
         };
 
         // components/Chat.astro prévient à l'ouverture et à la fermeture.
         document.addEventListener('sbd:chat', basculer);
+        if (banniere) new MutationObserver(basculer).observe(banniere, { attributes: true, attributeFilter: ['hidden'] });
 
         // `passive` indique au navigateur que l'écouteur ne bloquera jamais le
         // défilement : sans lui, il doit attendre l'exécution du script avant

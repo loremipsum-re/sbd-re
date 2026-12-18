@@ -6,9 +6,12 @@
  * dessous (WCAG 2.4.11). Audit Sumi du 18 décembre 2026, n° 4 et 8 : sur
  * l'accueil à 375 px, la bannière cachait 4 des 12 premiers arrêts.
  *
- * Tant qu'une couche est visible, sa hauteur est réservée au défilement par
- * `scroll-padding-bottom` sur la racine : l'élément qui prend le focus remonte
- * au-dessus d'elle. Une couche masquée rend la place.
+ * Tant qu'une couche est visible, sa hauteur est réservée deux fois :
+ *   - au défilement, par `scroll-padding-bottom` sur la racine : l'élément
+ *     qui prend le focus remonte au-dessus d'elle ;
+ *   - en fin de document, par le rembourrage du bas de `body` : le pied de
+ *     page peut lui aussi remonter au-dessus, la page ayant de quoi défiler.
+ * Une couche masquée rend la place.
  */
 
 const couches = new Set<HTMLElement>();
@@ -23,7 +26,9 @@ const ajuster = () => {
     const haut = couche.getBoundingClientRect().top;
     if (haut > 0 && haut < innerHeight) reserve = Math.max(reserve, innerHeight - haut + MARGE);
   }
-  document.documentElement.style.scrollPaddingBottom = reserve > 0 ? `${Math.ceil(reserve)}px` : '';
+  const valeur = reserve > 0 ? `${Math.ceil(reserve)}px` : '';
+  document.documentElement.style.scrollPaddingBottom = valeur;
+  document.body.style.paddingBottom = valeur;
 };
 
 /** Réserve en bas de l'écran la hauteur de `couche` tant qu'elle est visible. */
