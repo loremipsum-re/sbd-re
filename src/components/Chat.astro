@@ -327,7 +327,13 @@ const salons = [
     // d'eux l'a (BaseLayout). Il revient à la commande qui a ouvert le chat,
     // « Ouvrir le chat » de /communaute/ par exemple, sinon au bouton du coin.
     if (rendreFocus) {
-      (origine?.isConnected && !origine.closest('[hidden]') && origine !== lanceur ? origine : lanceur).focus();
+      // Tant que la bannière de consentement est là, BaseLayout masque le
+      // bouton du coin, qu'elle recouvre : le focus va au titre de la bannière.
+      const banniere = document.querySelector<HTMLElement>('[data-banniere-consentement]');
+      const lanceurMasque = banniere !== null && !banniere.hidden;
+      const titreBanniere = banniere?.querySelector<HTMLElement>('h2');
+      const repli = lanceurMasque && titreBanniere ? titreBanniere : lanceur;
+      (origine?.isConnected && !origine.closest('[hidden]') && origine !== lanceur ? origine : repli).focus();
     }
     origine = null;
     document.dispatchEvent(new CustomEvent('sbd:chat', { detail: { ouverte } }));
@@ -506,6 +512,10 @@ const salons = [
     gap: var(--space-2);
     height: min(40rem, calc(100dvh - 4rem));
     padding: var(--space-3) var(--space-4) var(--space-4);
+    /* Au-dessus de la bannière de consentement tant qu'elle est là, sans quoi
+       le bas de la fenêtre passait dessous (lib/couches.ts, --reserve-bas). */
+    bottom: var(--reserve-bas, 0px);
+    max-height: calc(100dvh - 4rem - var(--reserve-bas, 0px));
     border-top: 2px solid var(--border);
     background: var(--surface);
     color: var(--text);
@@ -514,11 +524,11 @@ const salons = [
   @media (min-width: 40rem) {
     .chat-flottant {
       right: var(--space-4);
-      bottom: var(--space-4);
+      bottom: calc(var(--space-4) + var(--reserve-bas, 0px));
       left: auto;
       width: min(24rem, calc(100vw - 2 * var(--space-4)));
       height: 34rem;
-      max-height: calc(100dvh - 6rem);
+      max-height: calc(100dvh - 6rem - var(--reserve-bas, 0px));
       border: 2px solid var(--border);
       border-radius: var(--radius-lg);
     }
