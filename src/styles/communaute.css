@@ -272,7 +272,7 @@
   text-decoration: none;
 }
 
-/* Le survol assombrit l'aplat, comme `.bouton.primaire` de l'accueil. La
+/* Le survol change le ton de l'aplat, comme `.bouton.primaire` de l'accueil. La
    couleur du texte est redite : sans elle, `a:hover` de tokens.css passait
    le libellé à --accent-hover, à 1,25:1 sur le jaune en thème sombre. Audit
    Sumi du 18 décembre 2026, n° 6. */
