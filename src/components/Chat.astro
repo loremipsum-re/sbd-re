@@ -167,6 +167,21 @@ const salons = [
   let ouverte = false;
   /** La commande qui a ouvert le chat : le focus y revient à la fermeture. */
   let origine: HTMLElement | null = null;
+
+  /*
+   * Sous 40rem, la fenêtre couvre 90 % de l'écran : le reste de la page
+   * devient inerte tant qu'elle est ouverte, sans quoi le focus passait
+   * dessous (WCAG 2.4.11). Au-delà, la carte de 24rem reste non modale, et
+   * Échap la ferme d'où que vienne la touche. Audit Sumi du 18 décembre 2026,
+   * n° 5.
+   */
+  const etroit = matchMedia('(max-width: 39.999rem)');
+  const isoler = () => {
+    for (const zone of document.querySelectorAll<HTMLElement>('body > header, body > main, body > footer')) {
+      zone.inert = ouverte && etroit.matches;
+    }
+  };
+  etroit.addEventListener('change', isoler);
   let salon = 'general';
   let dernier = 0;
   let intervalle = 15;
@@ -283,6 +298,7 @@ const salons = [
     origine = actif instanceof HTMLElement && actif !== document.body && !fenetre.contains(actif) ? actif : null;
     fenetre.hidden = false;
     lanceur.hidden = true;
+    isoler();
     retenirVu(dernierAilleurs);
     for (const b of declencheurs()) b.setAttribute('aria-expanded', 'true');
     retenir(true);
@@ -296,6 +312,7 @@ const salons = [
     clearTimeout(minuterie);
     fenetre.hidden = true;
     lanceur.hidden = false;
+    isoler();
     for (const b of declencheurs()) b.setAttribute('aria-expanded', 'false');
     retenir(false);
     // Le focus d'abord : les boutons flottants restent visibles tant que l'un
@@ -312,6 +329,15 @@ const salons = [
   fenetre.querySelector('[data-fermer-chat]')!.addEventListener('click', fermer);
   fenetre.addEventListener('keydown', (evenement) => {
     if (evenement.key === 'Escape') fermer();
+  });
+  // Hors de la fenêtre aussi, sauf depuis un champ, où Échap vide la saisie,
+  // et sauf menu de l'en-tête ouvert, que la touche ferme d'abord.
+  document.addEventListener('keydown', (evenement) => {
+    const cible = evenement.target as Element;
+    if (evenement.key !== 'Escape' || !ouverte || fenetre.contains(cible)) return;
+    if (cible.closest('input, textarea, select, [contenteditable]')) return;
+    if (document.querySelector('header details[open]')) return;
+    fermer();
   });
 
   const choisirSalon = (bouton: HTMLButtonElement) => {
