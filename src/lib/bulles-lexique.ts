@@ -187,12 +187,6 @@ function fermer(terme: HTMLElement) {
   terme.removeAttribute('data-ouvert');
   terme.removeAttribute('data-survol');
   terme.setAttribute('data-ferme', '');
-  // Une pastille qui cédait sa place à celle-ci la reprend.
-  if (terme.matches('.glossaire .terme')) {
-    for (const autre of document.querySelectorAll<HTMLElement>('.glossaire .terme[data-cede]')) {
-      autre.removeAttribute('data-cede');
-    }
-  }
 }
 
 function ouvrir(terme: HTMLElement) {
