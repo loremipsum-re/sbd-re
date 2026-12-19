@@ -243,32 +243,45 @@ export interface Rang {
 }
 
 export interface RangsAthlete {
-  /** Rang parmi tous les athlètes de l'île. */
+  /** Rang aux points Dots parmi tous les athlètes classés. */
   global: Rang;
-  /** Rang parmi les athlètes du même sexe. */
+  /** Rang aux points Dots parmi les athlètes du même sexe. */
   sexe: Rang;
+  /**
+   * Place au meilleur total, l'ordre que sert /classement/, sur la même
+   * population que les deux rangs aux Dots.
+   */
+  auTotal: Rang;
   dots: number;
 }
 
 /**
- * Positions d'un athlète aux points Dots : au général, et dans son sexe.
+ * Positions d'un athlète aux points Dots, au général et dans son sexe, et sa
+ * place au meilleur total.
  *
- * Les deux se lisent différemment. « 12e de La Réunion » situe dans la scène
- * entière ; « 3e chez les femmes » situe dans la compétition réelle, puisque
- * les catégories sont séparées le jour du plateau.
+ * Les deux rangs aux Dots se lisent différemment. « 12e de La Réunion »
+ * situe dans la scène entière ; « 3e chez les femmes » situe dans la
+ * compétition réelle, puisque les catégories sont séparées le jour du plateau.
  *
- * Calculé une fois puis mémorisé : la fonction est appelée pour chacune des
- * 312 fiches, et retrier le classement à chaque appel multiplierait le temps
- * de build sans rien apporter.
+ * LA PLACE AU TOTAL EST CELLE DE /classement/ : même fonction, même
+ * population, même ordre, le meilleur total puis le nom. La fiche ne donnait
+ * que le rang aux Dots, sous l'intitulé « Rang général », et une athlète y
+ * était 6e quand le classement la mettait 180e (audit Sumi du 18 décembre
+ * 2026, n° 1).
+ *
+ * Calculé une fois puis mémorisé : la fonction est appelée pour chaque fiche,
+ * et retrier le classement à chaque appel multiplierait le temps de build
+ * sans rien apporter.
  */
 let cacheRangs: Map<string, RangsAthlete> | null = null;
 
 export function rangsDots(name: string): RangsAthlete | null {
   if (!cacheRangs) {
     cacheRangs = new Map();
-    const tous = [...meilleurTotalParAthlete()].sort(
-      (a, b) => b.dots - a.dots || b.totalKg - a.totalKg,
-    );
+    // `false` : l'évolution sur un an ne sert pas ici, et coûte un second classement.
+    const parTotal = meilleurTotalParAthlete(fullPowerResults, false);
+    // Tri stable : à Dots et total égaux, le nom départage, comme sur /classement/?tri=dots.
+    const tous = [...parTotal].sort((a, b) => b.dots - a.dots || b.totalKg - a.totalKg);
 
     const position = (liste: AthleteRanking[]): Map<string, Rang> => {
       const m = new Map<string, Rang>();
@@ -283,6 +296,7 @@ export function rangsDots(name: string): RangsAthlete | null {
     };
 
     const globaux = position(tous);
+    const totaux = position(parTotal);
     const parSexe = new Map<Sex, Map<string, Rang>>([
       ['M', position(tous.filter((e) => e.sex === 'M'))],
       ['F', position(tous.filter((e) => e.sex === 'F'))],
@@ -291,7 +305,8 @@ export function rangsDots(name: string): RangsAthlete | null {
     for (const e of tous) {
       const g = globaux.get(e.name);
       const s = parSexe.get(e.sex)?.get(e.name);
-      if (g && s) cacheRangs.set(e.name, { global: g, sexe: s, dots: e.dots });
+      const t = totaux.get(e.name);
+      if (g && s && t) cacheRangs.set(e.name, { global: g, sexe: s, auTotal: t, dots: e.dots });
     }
   }
   return cacheRangs.get(name) ?? null;

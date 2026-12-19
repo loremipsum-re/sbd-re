@@ -122,7 +122,10 @@ const nbRecords = (['squat', 'bench', 'deadlift', 'total'] as LiftKey[]).reduce(
 );
 
 /**
- * Position au classement général aux points Dots.
+ * Position aux points Dots, au général et dans le sexe de l'athlète, et place
+ * au meilleur total, celle que donne /classement/. Les trois se comptent sur
+ * la même population : les athlètes qui ont un total en full power à
+ * La Réunion.
  *
  * Le centile situe l'athlète bien mieux qu'un rang brut : « 18e sur 266 » parle
  * moins que « parmi les 7 % meilleurs ». Les deux sont affichés.
@@ -446,19 +449,33 @@ const description =
       </div>
     </dl>
 
+    {/*
+      CHAQUE RANG NOMME SON CRITÈRE (audit Sumi du 18 décembre 2026, n° 1).
+      « Rang général » se calculait aux Dots, quand /classement/ range au
+      total : une athlète était 6e ici et 180e là-bas. Le rang aux Dots et
+      la place au total se suivent, comme dans le bilan de /simulateur/. Une
+      cellule par rang : la sous-grille de tokens.css n'admet qu'un dd par
+      intitulé.
+    */}
     <dl class="chiffres-cles stats">
       <div>
         <dt>Meilleur Dots</dt>
         <dd class="num">{meilleurDots ? points(meilleurDots.dots) : '—'}</dd>
       </div>
       <div>
-        <dt>Rang général</dt>
+        <dt>Rang aux Dots</dt>
         <dd class="num">
           {rangs ? <>{rangs.global.rang}<span class="sur">/{rangs.global.total}</span></> : '—'}
         </dd>
       </div>
       <div>
-        <dt>Rang {dernier.sex === 'F' ? 'femmes' : 'hommes'}</dt>
+        <dt>Rang au total</dt>
+        <dd class="num">
+          {rangs ? <>{rangs.auTotal.rang}<span class="sur">/{rangs.auTotal.total}</span></> : '—'}
+        </dd>
+      </div>
+      <div>
+        <dt>{`Rang ${dernier.sex === 'F' ? 'femmes' : 'hommes'} aux Dots`}</dt>
         <dd class="num">
           {rangs ? <>{rangs.sexe.rang}<span class="sur">/{rangs.sexe.total}</span></> : '—'}
         </dd>
@@ -908,9 +925,22 @@ const description =
     --colonnes: 4;
   }
 
+  /*
+   * SIX CHIFFRES : deux rangées de trois dès 40rem, une seule rangée dès
+   * 64rem. Mesuré le 19 décembre 2026 : sur six colonnes à 640 px, le mot
+   * « Compétitions » déborde de sa case de 35 px. À 1 024 px, chaque case
+   * mesure 141 px et rien ne déborde ; « Rang femmes aux Dots » y passe
+   * sur deux lignes.
+   */
   .stats {
-    --colonnes: 5;
+    --colonnes: 3;
     margin-bottom: var(--ecart-section);
+  }
+
+  @media (min-width: 64rem) {
+    .stats {
+      --colonnes: 6;
+    }
   }
 
   .barres dd {

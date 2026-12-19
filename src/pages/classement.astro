@@ -75,9 +75,13 @@ const tranchesAge = [...new Set(classement.map((e) => e.ageClass).filter(Boolean
     */}
     <header class="entete-page">
       <h1>Classement</h1>
+      {/* « Classés par meilleur total » nomme l'ordre servi : la fiche
+          d'athlète donne aussi un rang aux Dots (audit Sumi, n° 1). Même
+          nombre de lignes qu'avant à 320 et 375 px, mesuré le 19 décembre
+          2026. */}
       <p class="chapeau">
-        Le meilleur total de chaque athlète en compétition à La Réunion, sur
-        les trois mouvements.
+        Les athlètes classés par meilleur total en compétition à La Réunion,
+        sur les trois mouvements.
       </p>
       <p class="precision">
         Les compétitions de développé couché seul comptent dans les{' '}
