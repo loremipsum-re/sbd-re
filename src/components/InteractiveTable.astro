@@ -207,23 +207,6 @@ const repliable = aFiltres && replier !== undefined;
 
   {
     /*
-     * LES FICHES HORS CLASSEMENT, sur /classement/ seulement : la réponse à
-     * une recherche qui ne trouve personne dans la liste, quand le nom a une
-     * fiche. Avant l'état vide, masquées au rendu, remplies par le script.
-     * Voir `proposerFiches`.
-     */
-    horsClassement && recherche && (
-      <div data-hors-classement hidden>
-        <EtatVide titre="Hors du classement">
-          <span data-hors-classement-texte></span>
-          <ul class="fiches-hors-classement" data-hors-classement-fiches slot="action"></ul>
-        </EtatVide>
-      </div>
-    )
-  }
-
-  {
-    /*
      * Masqué au rendu : au chargement la liste est complète, et sans
      * JavaScript elle le reste. C'est le script qui l'affiche, et lui seul.
      */
@@ -235,6 +218,24 @@ const repliable = aFiltres && replier !== undefined;
           <button type="button" data-tout-afficher slot="action">
             Tout afficher
           </button>
+        </EtatVide>
+      </div>
+    )
+  }
+
+  {
+    /*
+     * LES FICHES HORS CLASSEMENT, sur /classement/ seulement : les fiches
+     * dont le nom répond à la recherche et qui n'ont pas de ligne dans la
+     * liste. Sous la liste et sous l'état vide, qui garde la première place
+     * quand un filtre écarte tout. Masquées au rendu, remplies par le
+     * script. Voir `proposerFiches`.
+     */
+    horsClassement && recherche && (
+      <div data-hors-classement hidden>
+        <EtatVide titre="Hors du classement">
+          <span data-hors-classement-texte></span>
+          <ul class="fiches-hors-classement" data-hors-classement-fiches slot="action"></ul>
         </EtatVide>
       </div>
     )
@@ -656,8 +657,9 @@ const repliable = aFiltres && replier !== undefined;
       // L'état vide suit le même compte que le compteur : une seule source de
       // vérité, sans quoi les deux finiraient par se contredire.
       etatVide?.toggleAttribute('hidden', totalVisible > 0);
-      // Sur /classement/, une liste vide cherche aussi parmi les fiches.
-      if (horsClassement) void proposerFiches(totalVisible === 0 ? requete : '');
+      // Sur /classement/, la recherche porte aussi sur les fiches hors
+      // classement, que la liste en trouve ou non.
+      if (horsClassement) void proposerFiches(requete, totalVisible, compte?.textContent ?? '');
 
       afficherTri();
       afficherEtat();
@@ -671,20 +673,31 @@ const repliable = aFiltres && replier !== undefined;
      * seuls. La recherche les disait introuvables, et l'état vide niait leur
      * fiche (audit Sumi, n° 2).
      *
-     * Quand la liste est vide, le nom est cherché dans /api/athletes.json,
-     * chargé à la première recherche vide et une seule fois, avec la même
-     * normalisation que la liste : « chloe begue » trouve « Chloé Begue ».
-     * Une fiche dont l'adresse figure dans la liste est écartée : un filtre
-     * peut la cacher, elle reste classée. Le classement ne change pas, il
-     * reste celui du full power.
+     * Dès deux caractères, le nom est AUSSI cherché dans /api/athletes.json,
+     * que la liste trouve des lignes ou non : « Begue » trouve des classés et
+     * Chloé Begue, hors classement, et « julio vendomele » trouve Jean-Julio
+     * Vendomèle au classement comme Julio Vendomele hors classement. Le
+     * bloc ne s'affichait d'abord que sur une liste vide : 18 fiches sur 45
+     * restaient introuvables par le nom de famille (contre-vérification du
+     * 19 décembre 2026). Même normalisation que la liste. Une fiche dont
+     * l'adresse figure dans la liste est écartée : un filtre peut la cacher,
+     * elle reste classée. Le classement ne change pas, il reste celui du
+     * full power. Les filtres ne s'appliquent pas aux fiches hors
+     * classement : le fichier ne porte que les noms.
      *
-     * Sans filtre, le bloc prend la place de l'état vide, dont la phrase
-     * nierait la fiche trouvée. Avec un filtre, les deux restent : le filtre
-     * peut aussi cacher un athlète classé du même nom.
+     * Le compteur l'annonce : « 3 athlètes sur 320, 1 fiche hors
+     * classement ». Sans filtre, une liste vide laisse la place au bloc :
+     * la phrase de l'état vide nierait la fiche trouvée. Avec un filtre,
+     * l'état vide reste, au-dessus du bloc : le filtre peut aussi cacher un
+     * athlète classé du même nom.
      *
-     * LA RÉPONSE ARRIVE APRÈS LA FRAPPE. Chaque appel prend un numéro, et
-     * seul le dernier écrit : une recherche vidée pendant le chargement ne
-     * voit pas revenir le bloc. Un chargement en échec laisse l'état vide.
+     * LE FICHIER SE CHARGE AU PREMIER FOCUS DU CHAMP, pour que la réponse
+     * soit là à la première frappe : chargé à la frappe, il laissait l'état
+     * vide paraître le temps d'un aller-retour, et le compteur s'annoncer
+     * deux fois. Chaque appel prend un numéro, et seul le dernier écrit :
+     * une recherche vidée pendant un chargement lent ne voit pas revenir le
+     * bloc. Un chargement en échec n'est pas gardé : la frappe suivante le
+     * retente.
      */
     type Fiche = { adresse: string; nom: string; texte: string };
     let fiches: Promise<Fiche[]> | null = null;
@@ -696,7 +709,10 @@ const repliable = aFiltres && replier !== undefined;
           lignes.map((l) => l.querySelector('a[href^="/athlete/"]')?.getAttribute('href')),
         );
         fiches = fetch('/api/athletes.json')
-          .then((reponse) => (reponse.ok ? reponse.json() : {}))
+          .then((reponse) => {
+            if (!reponse.ok) throw new Error(String(reponse.status));
+            return reponse.json();
+          })
           .then((json: Record<string, unknown>) =>
             Object.entries(json)
               .flatMap(([slug, nom]) => {
@@ -707,12 +723,15 @@ const repliable = aFiltres && replier !== undefined;
               })
               .sort((a, b) => a.nom.localeCompare(b.nom, 'fr')),
           )
-          .catch(() => []);
+          .catch(() => {
+            fiches = null;
+            return [];
+          });
       }
       return fiches;
     }
 
-    async function proposerFiches(requete: string) {
+    async function proposerFiches(requete: string, totalVisible: number, texteCompte: string) {
       const appel = ++dernierAppel;
       const trouvees =
         requete.length >= 2 ? (await chargerFiches()).filter((f) => f.texte.includes(requete)) : [];
@@ -721,7 +740,7 @@ const repliable = aFiltres && replier !== undefined;
       horsClassement.hidden = trouvees.length === 0;
       if (trouvees.length === 0) return;
 
-      if (!selects.some((s) => s.value !== '')) etatVide?.setAttribute('hidden', '');
+      if (totalVisible === 0 && !selects.some((s) => s.value !== '')) etatVide?.setAttribute('hidden', '');
 
       const n = trouvees.length;
       const texte = horsClassement.querySelector<HTMLElement>('[data-hors-classement-texte]');
@@ -741,7 +760,7 @@ const repliable = aFiltres && replier !== undefined;
           return element;
         }),
       );
-      if (compte) compte.textContent = `Aucun résultat, ${n} ${n > 1 ? 'fiches' : 'fiche'} hors classement`;
+      if (compte) compte.textContent = `${texteCompte}, ${n} ${n > 1 ? 'fiches' : 'fiche'} hors classement`;
     }
 
     /** Le nom d'une colonne tel que l'écrit son en-tête : « Poids de corps ». */
@@ -1062,6 +1081,8 @@ const repliable = aFiltres && replier !== undefined;
       appliquer();
       ecrireAdresse();
     });
+    // Les fiches hors classement se chargent dès que le champ est atteint.
+    if (horsClassement) champ?.addEventListener('focus', () => void chargerFiches());
     for (const select of selects) {
       select.addEventListener('change', () => {
         ajusterOptions();
