@@ -151,8 +151,19 @@ const id = (nom: string) => `${prefixe}-${nom}`;
       etat.dataset.ok = ok ? 'oui' : 'non';
       etat.hidden = false;
       // Dans la fenêtre « Proposer », le message tombait sous son bord bas.
-      // Sur la page, le défilement sortait de l'écran le champ qui a le focus.
-      if (form.dataset.origine === 'dialogue') etat.scrollIntoView({ block: 'nearest' });
+      if (form.dataset.origine === 'dialogue') {
+        etat.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      // Sur la page, il remonte au-dessus des couches du bas, la bannière
+      // comprise, sans sortir de l'écran le champ qui a le focus.
+      const racine = getComputedStyle(document.documentElement);
+      const bas = innerHeight - (parseFloat(racine.scrollPaddingBottom) || 0);
+      const haut = parseFloat(racine.scrollPaddingTop) || 0;
+      const actif = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const limite = actif && actif !== document.body ? actif.getBoundingClientRect().top - haut - 8 : Infinity;
+      const manque = Math.min(etat.getBoundingClientRect().bottom - bas, limite);
+      if (manque > 0) scrollBy({ top: manque, behavior: 'instant' });
     };
 
     form.addEventListener('submit', async (evenement) => {
