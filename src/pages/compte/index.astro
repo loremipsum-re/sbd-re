@@ -499,7 +499,8 @@ const categoriesHommes = categories.filter((c) => !FEMMES.has(c.id));
   /** Le rang d'une marque parmi les meilleures marques officielles, ex aequo compris. */
   const situer = (cle: string, mouvement: string, marque: number) => {
     const liste = positions?.[cle]?.[mouvement] ?? [];
-    return { rang: liste.filter((v) => v > marque).length + 1, sur: liste.length + 1 };
+    // À égalité, la barre du membre, la plus récente, passe après (règle des ex aequo).
+    return { rang: liste.filter((v) => v >= marque).length + 1, sur: liste.length + 1 };
   };
 
   const afficherPositions = async (records: Records) => {

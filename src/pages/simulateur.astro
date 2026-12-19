@@ -560,8 +560,9 @@ const libelleEquipement = (id: string) => EQUIPMENT_GROUPS.find((e) => e.id === 
       const groupe = `${libelle} ${enToutesLettres(equipement)}`;
 
       const pairs = population(sexe, active, equipement);
-      const devant = pairs.filter((m) => m[2] > total);
-      const derriere = pairs.filter((m) => m[2] <= total);
+      // À égalité, le visiteur, le plus récent, passe après (règle des ex aequo).
+      const devant = pairs.filter((m) => m[2] >= total);
+      const derriere = pairs.filter((m) => m[2] < total);
       const rang = devant.length + 1;
       // « sur 60 » compte le visiteur, et disparaît quand il serait seul.
       const surEffectif = pairs.length ? `${INSECABLE}sur${INSECABLE}${pairs.length + 1}` : '';
@@ -576,7 +577,7 @@ const libelleEquipement = (id: string) => EQUIPMENT_GROUPS.find((e) => e.id === 
         ...derriere.slice(0, 3).map((m) => ligne(m, m[2] - total)),
       ].join('');
 
-      const rangGeneral = general.t.filter((t) => t > total).length + 1;
+      const rangGeneral = general.t.filter((t) => t >= total).length + 1;
       const score = poids > 0 ? dots(total, poids, sexe) : 0;
       const rangDots = score > 0 ? general.d.filter((d) => d > score).length + 1 : null;
 
