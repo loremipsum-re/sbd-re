@@ -6,6 +6,11 @@
  * profil et dans la file de l'admin (public/api/lib/revendications.php). Les
  * noms sont déjà publics, chaque fiche les porte.
  *
+ * La recherche de /classement/ le lit aussi, pour proposer la fiche d'un
+ * athlète hors classement (InteractiveTable, prop `horsClassement`). Sa
+ * forme, adresse vers nom, est donc lue par PHP et par le navigateur : la
+ * changer demande de reprendre les deux.
+ *
  * Mêmes fiches que src/pages/athlete/[slug].astro : celles des résultats de
  * l'île, par athleteSlug().
  */
