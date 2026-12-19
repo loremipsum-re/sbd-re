@@ -520,7 +520,7 @@ const categoriesHommes = categories.filter((c) => !FEMMES.has(c.id));
         const feminin = FEMMES.has(categorieTotal);
         const { rang, sur } = situer(`${feminin ? 'F' : 'M'}|${categorieTotal}|${equipement}`, 'total', record.total);
         lignes.push(
-          `Total ${EQUIPEMENTS[equipement].toLowerCase()}, ${libelleCategorie(categorieTotal)} : ${kg(record.total)}, ${ordinal(rang, feminin)} sur ${sur}.`,
+          `Total ${EQUIPEMENTS[equipement].toLowerCase()}, ${libelleCategorie(categorieTotal)}\u00a0: ${kg(record.total)}, ${ordinal(rang, feminin)} sur ${sur}.`,
         );
       }
 
@@ -536,7 +536,7 @@ const categoriesHommes = categories.filter((c) => !FEMMES.has(c.id));
           Number(barre.charge_kg),
         );
         lignes.push(
-          `${MOUVEMENTS[mouvement]} ${EQUIPEMENTS[equipement].toLowerCase()}, ${libelleCategorie(barre.categorie)} : ${kg(barre.charge_kg)}, ${ordinal(rang, feminin)} sur ${sur}.`,
+          `${MOUVEMENTS[mouvement]} ${EQUIPEMENTS[equipement].toLowerCase()}, ${libelleCategorie(barre.categorie)}\u00a0: ${kg(barre.charge_kg)}, ${ordinal(rang, feminin)} sur ${sur}.`,
         );
       }
     }
