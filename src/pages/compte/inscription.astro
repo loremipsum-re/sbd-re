@@ -126,7 +126,10 @@ import '../../styles/compte.css';
   // Corrigé de l'écart entre l'horloge de l'appareil et celle du serveur,
   // appris au premier refus de délai.
   let ecart = 0;
-  const horodater = () => (depuis.value = String(Math.floor(Date.now() / 1000 + ecart)));
+  // L'instant d'ouverture, à l'horloge de l'appareil : un refus pour envoi
+  // trop rapide le garde, et l'attente déjà faite compte.
+  let ouverture = Date.now() / 1000;
+  const horodater = () => (depuis.value = String(Math.floor(ouverture + ecart)));
   horodater();
 
   // Pas de redirection : le compte n'est utilisable qu'après le clic sur le
@@ -142,14 +145,17 @@ import '../../styles/compte.css';
         site: champ(donnees, 'site'),
         depuis: Number(champ(donnees, 'depuis')),
       });
-      // Refus de délai : un nouvel horodatage repart de maintenant, et la
-      // saisie reste en place pour le renvoi (audit Sumi, n° 10).
+      // Refus de délai : l'horodatage se corrige de l'écart avec l'heure du
+      // serveur, repart de maintenant s'il était périmé, et la saisie reste
+      // en place pour le renvoi (audit Sumi, n° 10).
       if (typeof reponse.serveur === 'number') ecart = reponse.serveur - Date.now() / 1000;
+      if (reponse.raison === 'expire') ouverture = Date.now() / 1000;
       if (reponse.raison === 'expire' || reponse.raison === 'rapide') horodater();
       return reponse;
     },
     () => {
       form.reset();
+      ouverture = Date.now() / 1000;
       horodater();
     },
   );

@@ -122,7 +122,10 @@ const id = (nom: string) => `${prefixe}-${nom}`;
      * échouer chaque renvoi (contre-vérification du 19 décembre 2026).
      */
     let ecart = 0;
-    const horodater = () => (depuis.value = String(Math.floor(Date.now() / 1000 + ecart)));
+    // L'instant d'ouverture, à l'horloge de l'appareil : un refus pour envoi
+    // trop rapide le garde, et l'attente déjà faite compte.
+    let ouverture = Date.now() / 1000;
+    const horodater = () => (depuis.value = String(Math.floor(ouverture + ecart)));
     horodater();
 
     /*
@@ -148,7 +151,8 @@ const id = (nom: string) => `${prefixe}-${nom}`;
       etat.dataset.ok = ok ? 'oui' : 'non';
       etat.hidden = false;
       // Dans la fenêtre « Proposer », le message tombait sous son bord bas.
-      etat.scrollIntoView({ block: 'nearest' });
+      // Sur la page, le défilement sortait de l'écran le champ qui a le focus.
+      if (form.dataset.origine === 'dialogue') etat.scrollIntoView({ block: 'nearest' });
     };
 
     form.addEventListener('submit', async (evenement) => {
@@ -170,10 +174,12 @@ const id = (nom: string) => `${prefixe}-${nom}`;
           // La remise à zéro vide la page concernée : on la repose.
           if (form.dataset.origine === 'dialogue') page.value = location.pathname;
         }
-        // Après un succès, la suggestion suivante repart de maintenant. Après
-        // un refus de délai aussi, et la saisie reste en place pour le
-        // renvoi (audit Sumi, n° 10).
+        // Après un succès, la suggestion suivante repart de maintenant ;
+        // après un horodatage périmé aussi. Un refus de délai corrige
+        // l'horodatage de l'écart avec l'heure du serveur, et la saisie reste
+        // en place pour le renvoi (audit Sumi, n° 10).
         if (typeof donnees.serveur === 'number') ecart = donnees.serveur - Date.now() / 1000;
+        if (donnees.ok || donnees.raison === 'expire') ouverture = Date.now() / 1000;
         if (donnees.ok || donnees.raison === 'expire' || donnees.raison === 'rapide') horodater();
       } catch {
         afficher("L'envoi a échoué. Écrivez directement à hello@loremipsum.re.", false);

@@ -281,7 +281,10 @@ const texteSurTelephone = Math.floor(
     // entre l'horloge de l'appareil et celle du serveur, appris au premier
     // refus de délai.
     let ecart = 0;
-    const horodater = () => (depuis.value = String(Math.floor(Date.now() / 1000 + ecart)));
+    // L'instant d'ouverture, à l'horloge de l'appareil : un refus pour envoi
+    // trop rapide le garde, et l'attente déjà faite compte.
+    let ouverture = Date.now() / 1000;
+    const horodater = () => (depuis.value = String(Math.floor(ouverture + ecart)));
     horodater();
 
     const afficher = (texte, ok) => {
@@ -309,6 +312,7 @@ const texteSurTelephone = Math.floor(
         // refus de délai aussi, et la saisie reste en place pour le renvoi
         // (audit Sumi, n° 10).
         if (typeof donnees.serveur === 'number') ecart = donnees.serveur - Date.now() / 1000;
+        if (donnees.ok || donnees.raison === 'expire') ouverture = Date.now() / 1000;
         if (donnees.ok || donnees.raison === 'expire' || donnees.raison === 'rapide') horodater();
       } catch {
         afficher(
