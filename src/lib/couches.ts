@@ -45,14 +45,14 @@ export const reserverEnBas = (couche: HTMLElement) => {
  * l'a pris. Le chat et la carte des nouveautés se ferment alors d'où que
  * vienne la touche, mais un seul Échap ne referme jamais deux choses à la
  * fois. Il appartient d'abord à un champ (il vide la saisie), à un menu de
- * l'en-tête, au panneau des filtres (qui appelle preventDefault) et aux
- * bulles du lexique.
+ * l'en-tête, au panneau des filtres (qui appelle preventDefault), aux
+ * bulles du lexique et à une fenêtre de dialogue ouverte (« Proposer »).
  */
 export const echapLibre = (evenement: KeyboardEvent) => {
   if (evenement.key !== 'Escape' || evenement.defaultPrevented) return false;
   const cible = evenement.target;
   if (cible instanceof Element && cible.closest('input, textarea, select, [contenteditable]')) return false;
-  if (document.querySelector('header details[open]')) return false;
+  if (document.querySelector('header details[open], dialog[open]')) return false;
   for (const bulle of document.querySelectorAll<HTMLElement>('.lexique-bulle')) {
     if (getComputedStyle(bulle).display !== 'none') return false;
   }
