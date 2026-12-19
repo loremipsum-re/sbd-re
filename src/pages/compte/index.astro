@@ -371,10 +371,11 @@ const categoriesHommes = categories.filter((c) => !FEMMES.has(c.id));
     const fiche = e.lien ?? e.attente;
     if (!fiche) {
       const classement = Object.assign(document.createElement('a'), { href: '/classement/', textContent: 'classement' });
+      // Texte fabriqué ici, hors du middleware : il écrit ses espaces insécables.
       zone.replaceChildren(
-        "Si vous avez concouru à La Réunion, trouvez votre fiche au ",
+        "Si vous avez concouru à La Réunion, cherchez votre nom complet au ",
         classement,
-        ", puis « C'est votre fiche ? » en bas de page. L'admin relie les deux pages.",
+        "\u00a0: il mène à votre fiche, même sans total sur les trois mouvements. En bas de la fiche, «\u00a0C'est votre fiche\u00a0?\u00a0» vous laisse la réclamer, et l'admin relie les deux pages.",
       );
       gestes.hidden = true;
       return;
@@ -498,7 +499,8 @@ const categoriesHommes = categories.filter((c) => !FEMMES.has(c.id));
   /** Le rang d'une marque parmi les meilleures marques officielles, ex aequo compris. */
   const situer = (cle: string, mouvement: string, marque: number) => {
     const liste = positions?.[cle]?.[mouvement] ?? [];
-    return { rang: liste.filter((v) => v > marque).length + 1, sur: liste.length + 1 };
+    // À égalité, la barre du membre, la plus récente, passe après (règle des ex aequo).
+    return { rang: liste.filter((v) => v >= marque).length + 1, sur: liste.length + 1 };
   };
 
   const afficherPositions = async (records: Records) => {
@@ -519,7 +521,7 @@ const categoriesHommes = categories.filter((c) => !FEMMES.has(c.id));
         const feminin = FEMMES.has(categorieTotal);
         const { rang, sur } = situer(`${feminin ? 'F' : 'M'}|${categorieTotal}|${equipement}`, 'total', record.total);
         lignes.push(
-          `Total ${EQUIPEMENTS[equipement].toLowerCase()}, ${libelleCategorie(categorieTotal)} : ${kg(record.total)}, ${ordinal(rang, feminin)} sur ${sur}.`,
+          `Total ${EQUIPEMENTS[equipement].toLowerCase()}, ${libelleCategorie(categorieTotal)}\u00a0: ${kg(record.total)}, ${ordinal(rang, feminin)} sur ${sur}.`,
         );
       }
 
@@ -535,7 +537,7 @@ const categoriesHommes = categories.filter((c) => !FEMMES.has(c.id));
           Number(barre.charge_kg),
         );
         lignes.push(
-          `${MOUVEMENTS[mouvement]} ${EQUIPEMENTS[equipement].toLowerCase()}, ${libelleCategorie(barre.categorie)} : ${kg(barre.charge_kg)}, ${ordinal(rang, feminin)} sur ${sur}.`,
+          `${MOUVEMENTS[mouvement]} ${EQUIPEMENTS[equipement].toLowerCase()}, ${libelleCategorie(barre.categorie)}\u00a0: ${kg(barre.charge_kg)}, ${ordinal(rang, feminin)} sur ${sur}.`,
         );
       }
     }

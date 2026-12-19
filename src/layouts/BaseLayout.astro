@@ -253,6 +253,16 @@ const courant = (href: string) =>
 
     <a class="evitement" href="#contenu">Aller au contenu</a>
 
+    {/*
+      La bannière de consentement et la carte « Nouveau sur sbd.re » sont
+      fixées en bas de l'écran, mais rendues ICI, juste après le lien
+      d'évitement : au clavier, on les atteint en premier, au lieu de
+      traverser toute la page pour arriver à « Refuser ». Audit Sumi du
+      18 décembre 2026, n° 4 et 8.
+    */}
+    <BanniereConsentement />
+    <Nouveautes />
+
     <header class="entete">
       <div class="wrap barre">
         <a class="marque lien-nu" href="/" aria-label="SBD.re, accueil">
@@ -433,7 +443,6 @@ const courant = (href: string) =>
     </main>
 
     <SiteFooter />
-    <BanniereConsentement />
 
     {/*
       Le bouton de suggestion, partout SAUF sur sa propre page : y proposer
@@ -448,10 +457,6 @@ const courant = (href: string) =>
       serveur que fenêtre ouverte (components/Chat.astro).
     */}
     <Chat />
-
-    {/* Le bref « Nouveau sur sbd.re » des versions qui ajoutent une
-        fonction, une fois par visiteur (components/Nouveautes.astro). */}
-    <Nouveautes />
 
     {/*
       Retour en haut. C'est un LIEN vers l'ancre du haut de page, pas un bouton :
@@ -513,7 +518,11 @@ const courant = (href: string) =>
         };
 
         document.addEventListener('keydown', (evenement) => {
-          if (evenement.key === 'Escape') fermer();
+          if (evenement.key !== 'Escape' || !menu.open) return;
+          fermer();
+          // La touche est prise : le chat ou la carte des nouveautés ne se
+          // ferment pas du même appui (lib/couches.ts, echapLibre).
+          evenement.preventDefault();
         });
 
         /*
@@ -565,6 +574,16 @@ const courant = (href: string) =>
         // Lu sur la page à chaque fois : aucun ordre de chargement entre ce
         // script et celui du chat n'est garanti.
         const chatOuvert = () => document.querySelector<HTMLElement>('#chat-flottant')?.hidden === false;
+        // La bannière de consentement recouvre le coin des boutons : tant
+        // qu'elle est là, ils s'effacent, sans quoi le focus passait dessous
+        // (audit Sumi du 18 décembre 2026, vérification du n° 4).
+        const banniere = document.querySelector<HTMLElement>('[data-banniere-consentement]');
+        const masques = () => chatOuvert() || banniere?.hidden === false;
+        // Sur téléphone, la carte « Nouveau sur sbd.re » se pose au-dessus de
+        // « Chat » et « Proposer », pile sur le retour en haut : il s'efface.
+        const carte = document.querySelector<HTMLElement>('[data-nouveautes]');
+        const etroit = matchMedia('(max-width: 39.999rem)');
+        const sousLaCarte = () => carte?.hidden === false && etroit.matches;
         const colonne = document.querySelector<HTMLElement>('main .wrap') ?? document.querySelector('main');
 
         // Un seuil généreux : sous 600 px de défilement, le haut de page est
@@ -607,13 +626,16 @@ const courant = (href: string) =>
           else if (!empietent || enBas || focus || y < repere - PAS) visibles = true;
           else if (y > repere + PAS) visibles = false;
           if (y < SEUIL || Math.abs(y - repere) > PAS) repere = y;
-          const ouvert = chatOuvert();
-          for (const b of boutons) b.hidden = ouvert || !visibles;
+          const ouvert = masques();
+          for (const b of boutons) b.hidden = ouvert || sousLaCarte() || !visibles;
           for (const b of toujours) b.hidden = ouvert || (y >= SEUIL && !visibles);
         };
 
         // components/Chat.astro prévient à l'ouverture et à la fermeture.
         document.addEventListener('sbd:chat', basculer);
+        for (const couche of [banniere, carte]) {
+          if (couche) new MutationObserver(basculer).observe(couche, { attributes: true, attributeFilter: ['hidden'] });
+        }
 
         // `passive` indique au navigateur que l'écouteur ne bloquera jamais le
         // défilement : sans lui, il doit attendre l'exécution du script avant
@@ -785,6 +807,15 @@ const courant = (href: string) =>
   .acces-compte a:hover,
   .acces-compte a:focus-visible {
     border-color: var(--accent);
+  }
+
+  /* L'aplat porte déjà le filet --accent : son survol change le ton du jaune,
+     sans quoi rien ne changeait, dans les deux thèmes. */
+  .acces-compte .acces-principal:hover,
+  .acces-compte .acces-principal:focus-visible {
+    border-color: var(--accent);
+    background: var(--accent-fill-hover);
+    color: var(--on-accent);
   }
 
   /* Le menu du compte, entre la cloche et le grand menu. Son panneau se
@@ -1422,6 +1453,24 @@ const courant = (href: string) =>
   .nav-large a[aria-current] {
     color: var(--accent);
     background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+
+  /*
+   * DE 48 À 54rem, LES ONGLETS PERDENT LEUR ICÔNE ET RESSERRENT LEUR BLANC.
+   * Le seuil de 48rem a été mesuré avant le bouton « Connexion » : à 768 px,
+   * chez un visiteur, les trois onglets demandaient 408 px pour 330, et
+   * « Connexion » recouvrait « Catégories » de 63 px. L'icône est décorative,
+   * le libellé reste. Relevé le 18 décembre 2026, en vérifiant le lot 1 de
+   * l'audit Sumi.
+   */
+  @media (min-width: 48rem) and (max-width: 53.99rem) {
+    .nav-large a {
+      padding-inline: var(--space-2);
+    }
+
+    .nav-large a :global(.icone) {
+      display: none;
+    }
   }
 
   main {

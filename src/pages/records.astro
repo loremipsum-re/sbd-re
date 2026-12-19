@@ -460,12 +460,21 @@ const recordDe = (lift: LiftKey, sex: Sex, categorie: string, equipement: Equipm
     }
 
     /* La commande se colle sous l'en-tête, qui passe à la ligne quand le
-       texte est agrandi : sa hauteur réelle, et non une valeur supposée. */
+       texte est agrandi : sa hauteur réelle, et non une valeur supposée.
+       La marge de défilement de la racine couvre l'en-tête ET la commande
+       tant que celle-ci se montre (sous 60rem) : en remontant au clavier, le
+       focus passait sous la commande (WCAG 2.4.11). Audit Sumi du
+       18 décembre 2026, n° 7. Au-delà, tokens.css reprend la main. */
     const entete = document.querySelector<HTMLElement>('.entete');
     if (entete) {
-      const regler = () =>
-        choix.style.setProperty('--sous-entete', `${entete.getBoundingClientRect().height}px`);
+      const regler = () => {
+        const hauteur = entete.getBoundingClientRect().height;
+        choix.style.setProperty('--sous-entete', `${hauteur}px`);
+        const commande = choix.offsetHeight;
+        document.documentElement.style.scrollPaddingTop = commande > 0 ? `${Math.ceil(hauteur + commande + 16)}px` : '';
+      };
       new ResizeObserver(regler).observe(entete);
+      new ResizeObserver(regler).observe(choix);
       regler();
     }
   }

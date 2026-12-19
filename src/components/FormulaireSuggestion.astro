@@ -116,7 +116,17 @@ const id = (nom: string) => `${prefixe}-${nom}`;
     const depuis = form.querySelector<HTMLInputElement>('[data-depuis]')!;
     const page = form.querySelector<HTMLInputElement>('[data-page]')!;
 
-    depuis.value = String(Math.floor(Date.now() / 1000));
+    /*
+     * L'écart entre l'horloge de l'appareil et celle du serveur, appris au
+     * premier refus de délai : décalée de quelques heures, elle faisait
+     * échouer chaque renvoi (contre-vérification du 19 décembre 2026).
+     */
+    let ecart = 0;
+    // L'instant d'ouverture, à l'horloge de l'appareil : un refus pour envoi
+    // trop rapide le garde, et l'attente déjà faite compte.
+    let ouverture = Date.now() / 1000;
+    const horodater = () => (depuis.value = String(Math.floor(ouverture + ecart)));
+    horodater();
 
     /*
      * Dans la fenêtre flottante, la page concernée est celle qu'on a sous les
@@ -140,10 +150,32 @@ const id = (nom: string) => `${prefixe}-${nom}`;
       etat.textContent = texte;
       etat.dataset.ok = ok ? 'oui' : 'non';
       etat.hidden = false;
+      // Dans la fenêtre « Proposer », le message tombait sous son bord bas.
+      if (form.dataset.origine === 'dialogue') {
+        etat.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      // Sur la page, il remonte au-dessus de la bannière ou de la carte des
+      // nouveautés quand l'une le couvre, sans sortir de l'écran le champ qui
+      // a le focus. Rangée dans un coin sur ordinateur, elle ne le couvre pas.
+      const message = etat.getBoundingClientRect();
+      let bas = innerHeight;
+      for (const couche of document.querySelectorAll<HTMLElement>('[data-banniere-consentement], [data-nouveautes]')) {
+        if (couche.hidden) continue;
+        const r = couche.getBoundingClientRect();
+        if (r.left < message.right && r.right > message.left) bas = Math.min(bas, r.top);
+      }
+      const haut = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      const actif = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const limite = actif && actif !== document.body ? actif.getBoundingClientRect().top - haut - 8 : Infinity;
+      const manque = Math.min(etat.getBoundingClientRect().bottom - bas, limite);
+      if (manque > 0) scrollBy({ top: Math.ceil(manque), behavior: 'instant' });
     };
 
     form.addEventListener('submit', async (evenement) => {
       evenement.preventDefault();
+      // Désactivé, le bouton perd le focus : on le lui rend après l'envoi.
+      const avaitFocus = document.activeElement === bouton;
       bouton.disabled = true;
       afficher('Envoi en cours…', true);
 
@@ -156,17 +188,23 @@ const id = (nom: string) => `${prefixe}-${nom}`;
         afficher(donnees.message, donnees.ok === true);
         if (donnees.ok) {
           form.reset();
-          // Le formulaire remis à zéro perd son horodatage et sa page : on les
-          // repose, sans quoi un deuxième envoi serait refusé.
-          depuis.value = String(Math.floor(Date.now() / 1000));
+          // La remise à zéro vide la page concernée : on la repose.
           if (form.dataset.origine === 'dialogue') page.value = location.pathname;
         }
+        // Après un succès, la suggestion suivante repart de maintenant ;
+        // après un horodatage périmé aussi. Un refus de délai corrige
+        // l'horodatage de l'écart avec l'heure du serveur, et la saisie reste
+        // en place pour le renvoi (audit Sumi, n° 10).
+        if (typeof donnees.serveur === 'number') ecart = donnees.serveur - Date.now() / 1000;
+        if (donnees.ok || donnees.raison === 'expire') ouverture = Date.now() / 1000;
+        if (donnees.ok || donnees.raison === 'expire' || donnees.raison === 'rapide') horodater();
       } catch {
         afficher("L'envoi a échoué. Écrivez directement à hello@loremipsum.re.", false);
       } finally {
         // Réactivé quoi qu'il arrive : un bouton mort après une panne réseau
         // enferme le visiteur.
         bouton.disabled = false;
+        if (avaitFocus && document.activeElement === document.body) bouton.focus();
       }
     });
   }

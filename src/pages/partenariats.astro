@@ -277,8 +277,15 @@ const texteSurTelephone = Math.floor(
     const bouton = form.querySelector('button[type="submit"]');
     const depuis = form.querySelector('#depuis');
 
-    // L'horodatage se pose maintenant, à l'ouverture de la page.
-    depuis.value = String(Math.floor(Date.now() / 1000));
+    // L'horodatage se pose à l'ouverture de la page, corrigé de l'écart
+    // entre l'horloge de l'appareil et celle du serveur, appris au premier
+    // refus de délai.
+    let ecart = 0;
+    // L'instant d'ouverture, à l'horloge de l'appareil : un refus pour envoi
+    // trop rapide le garde, et l'attente déjà faite compte.
+    let ouverture = Date.now() / 1000;
+    const horodater = () => (depuis.value = String(Math.floor(ouverture + ecart)));
+    horodater();
 
     const afficher = (texte, ok) => {
       etat.textContent = texte;
@@ -288,6 +295,8 @@ const texteSurTelephone = Math.floor(
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      // Désactivé, le bouton perd le focus : on le lui rend après l'envoi.
+      const avaitFocus = document.activeElement === bouton;
       bouton.disabled = true;
       afficher('Envoi en cours…', true);
 
@@ -299,6 +308,12 @@ const texteSurTelephone = Math.floor(
         const donnees = await reponse.json();
         afficher(donnees.message, donnees.ok === true);
         if (donnees.ok) form.reset();
+        // Après un succès, la demande suivante repart de maintenant. Après un
+        // refus de délai aussi, et la saisie reste en place pour le renvoi
+        // (audit Sumi, n° 10).
+        if (typeof donnees.serveur === 'number') ecart = donnees.serveur - Date.now() / 1000;
+        if (donnees.ok || donnees.raison === 'expire') ouverture = Date.now() / 1000;
+        if (donnees.ok || donnees.raison === 'expire' || donnees.raison === 'rapide') horodater();
       } catch {
         afficher(
           "L'envoi a échoué. Écrivez directement à hello@loremipsum.re.",
@@ -308,6 +323,7 @@ const texteSurTelephone = Math.floor(
         // Réactivé quoi qu'il arrive : un bouton mort après une panne réseau
         // enferme le visiteur.
         bouton.disabled = false;
+        if (avaitFocus && document.activeElement === document.body) bouton.focus();
       }
     });
   })();

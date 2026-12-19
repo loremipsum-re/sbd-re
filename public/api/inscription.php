@@ -29,8 +29,25 @@ ouvrirApi(['POST']);
 if (texte('site') !== '') {
     repondreOk('Compte créé. Ouvrez le lien reçu par courriel pour l\'activer.');
 }
-if (!delaiHumain((int) (entree()['depuis'] ?? 0), time())) {
-    refuser(422, 'Formulaire expiré ou envoyé trop vite. Rechargez la page et réessayez.');
+// Deux refus distincts, la saisie reste en place dans les deux cas (audit
+// Sumi, n° 10). La page pose alors un nouvel horodatage, corrigé de l'écart
+// entre son horloge et `serveur`, l'heure du serveur.
+$depuis = (int) (entree()['depuis'] ?? 0);
+$maintenant = time();
+if (delaiExpire($depuis, $maintenant)) {
+    refuser(
+        422,
+        'La page est ouverte depuis plus de ' . intdiv(DELAI_MAXIMAL_SECONDES, 3600)
+            . "\u{00A0}heures. Renvoyez dans quelques secondes\u{00A0}: votre saisie est conservée.",
+        ['raison' => 'expire', 'serveur' => $maintenant],
+    );
+}
+if (!delaiHumain($depuis, $maintenant)) {
+    refuser(
+        422,
+        "Envoi trop rapide. Patientez quelques secondes puis renvoyez\u{00A0}: votre saisie est conservée.",
+        ['raison' => 'rapide', 'serveur' => $maintenant],
+    );
 }
 
 $pseudo = mb_strtolower(texte('pseudo'));
@@ -38,10 +55,10 @@ $courriel = normaliserCourriel(texte('courriel'));
 $motDePasse = brut('mot_de_passe');
 
 if ((entree()['charte'] ?? false) !== true) {
-    refuser(422, 'Cochez la case : vous avez 18 ans ou plus et acceptez la charte.');
+    refuser(422, "Cochez la case\u{00A0}: vous avez 18\u{00A0}ans ou plus et acceptez la charte.");
 }
 if (!pseudoValide($pseudo)) {
-    refuser(422, 'Pseudo de 3 à 30 caractères : lettres sans accent, chiffres, point ou tiret bas, comme sur Instagram.');
+    refuser(422, "Pseudo de 3 à 30\u{00A0}caractères\u{00A0}: lettres sans accent, chiffres, point ou tiret bas, comme sur Instagram.");
 }
 if ($courriel === '') {
     refuser(422, 'Cette adresse électronique semble incorrecte.');
@@ -72,7 +89,7 @@ $existant = ligne('SELECT courriel_verifie FROM membre WHERE courriel = :c', ['c
 if ($existant !== null) {
     refuser(409, (int) $existant['courriel_verifie'] === 1
         ? 'Cette adresse a déjà un compte. Connectez-vous, ou demandez un nouveau mot de passe.'
-        : 'Cette adresse attend sa confirmation. Connectez-vous : un nouveau lien partira.');
+        : "Cette adresse attend sa confirmation. Connectez-vous\u{00A0}: un nouveau lien partira.");
 }
 // Un ancien pseudo reste réservé à son membre : personne ne le reprend.
 if (ligne('SELECT 1 FROM membre WHERE pseudo = :p OR pseudo_precedent = :p2', ['p' => $pseudo, 'p2' => $pseudo]) !== null) {

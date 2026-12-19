@@ -110,8 +110,9 @@ const REDIRECTIONS = ancienesAdressesCompetitions();
  *    change un jour, la génération s'arrête ici, en le disant : un lexique qui
  *    disparaîtrait des articles sans prévenir passerait inaperçu.
  *
- * 2. LE SCRIPT DES BULLES, sur chaque page. Il ne fait rien là où aucun terme
- *    n'est souligné. Posé par Terme.astro, il aurait atterri au milieu d'une
+ * 2. LE SCRIPT DES BULLES, sur chaque page. Il agit là où un terme est
+ *    souligné, et sur le glossaire « Comprendre les termes », dont il ferme
+ *    les bulles à Échap. Posé par Terme.astro, il aurait atterri au milieu d'une
  *    phrase : Astro rend le script d'un composant là où celui-ci apparaît pour
  *    la première fois.
  *

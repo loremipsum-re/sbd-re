@@ -322,12 +322,17 @@ verifie('73 octets refusés, bcrypt ignorerait la suite', \SBDRE\erreurMotDePass
 
 titre('Délai de remplissage, contre les robots');
 
-verifie('Envoyé en 2 secondes : robot',             \SBDRE\delaiHumain($maintenant - 2, $maintenant),    false);
-verifie('Envoyé en 3 secondes : accepté',           \SBDRE\delaiHumain($maintenant - 3, $maintenant),    true);
-verifie('Envoyé en 2 heures pile : accepté',        \SBDRE\delaiHumain($maintenant - 7200, $maintenant), true);
-verifie('Page restée ouverte plus de 2 heures',     \SBDRE\delaiHumain($maintenant - 7201, $maintenant), false);
-verifie('Sans horodatage : refusé',                 \SBDRE\delaiHumain(0, $maintenant),                  false);
-verifie('Horodatage dans le futur : refusé',        \SBDRE\delaiHumain($maintenant + 60, $maintenant),   false);
+verifie('Envoyé en 2 secondes : robot',             \SBDRE\delaiHumain($maintenant - 2, $maintenant),     false);
+verifie('Envoyé en 3 secondes : accepté',           \SBDRE\delaiHumain($maintenant - 3, $maintenant),     true);
+verifie('Envoyé en 24 heures pile : accepté',       \SBDRE\delaiHumain($maintenant - 86400, $maintenant), true);
+verifie('Page restée ouverte plus de 24 heures',    \SBDRE\delaiHumain($maintenant - 86401, $maintenant), false);
+verifie('Sans horodatage : refusé',                 \SBDRE\delaiHumain(0, $maintenant),                   false);
+verifie('Horodatage dans le futur : refusé',        \SBDRE\delaiHumain($maintenant + 60, $maintenant),    false);
+verifie('Délai maximal au-delà de 20 heures, WCAG 2.2.1', \SBDRE\DELAI_MAXIMAL_SECONDES > 72000,       true);
+verifie('Plus de 24 heures : expiré, à réhorodater', \SBDRE\delaiExpire($maintenant - 86401, $maintenant), true);
+verifie('24 heures pile : encore valable',          \SBDRE\delaiExpire($maintenant - 86400, $maintenant), false);
+verifie('Sans horodatage : expiré',                 \SBDRE\delaiExpire(0, $maintenant),                   true);
+verifie('Envoyé en 2 secondes : trop rapide, valable', \SBDRE\delaiExpire($maintenant - 2, $maintenant),  false);
 
 titre('Adresse électronique');
 
