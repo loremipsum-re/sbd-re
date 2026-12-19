@@ -142,7 +142,10 @@ const stats = [
           compétitions sur les trois mouvements comptent.
         </p>
       </div>
-      <a class="lien-plus lien-nu" href="/classement/">Classement complet →</a>
+      {/* Le classement trié aux Dots, celui que ce top 10 commence (audit
+          Sumi, n° 13). L'adresse courte est celle qu'écrit InteractiveTable :
+          un nombre se trie d'abord du plus grand au plus petit. */}
+      <a class="lien-plus lien-nu" href="/classement/?tri=dots">Classement complet →</a>
     </header>
 
     {/* Les Dots dominent chaque ligne : c'est l'ordre de la liste. Avec le

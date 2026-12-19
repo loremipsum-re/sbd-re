@@ -71,9 +71,17 @@ interface Props {
    * catégorie ne correspond », et non « Aucun catégorie ».
    */
   feminin?: boolean;
+  /**
+   * Sur /classement/ seulement. Quand la recherche ne trouve personne dans
+   * la liste, le nom est cherché parmi toutes les fiches d'athlètes, et
+   * celles qui n'ont pas de ligne au classement sont proposées à part. Voir
+   * `proposerFiches` dans le script.
+   */
+  horsClassement?: boolean;
 }
 
-const { recherche, singulier = 'résultat', pluriel, total, barreDeTri, replier, feminin } = Astro.props;
+const { recherche, singulier = 'résultat', pluriel, total, barreDeTri, replier, feminin, horsClassement } =
+  Astro.props;
 const plurielFinal = pluriel ?? `${singulier}s`;
 const aFiltres = Astro.slots.has('filtres');
 const interactif = recherche !== undefined || aFiltres;
@@ -214,6 +222,24 @@ const repliable = aFiltres && replier !== undefined;
       </div>
     )
   }
+
+  {
+    /*
+     * LES FICHES HORS CLASSEMENT, sur /classement/ seulement : les fiches
+     * dont le nom répond à la recherche et qui n'ont pas de ligne dans la
+     * liste. Sous la liste et sous l'état vide, qui garde la première place
+     * quand un filtre écarte tout. Masquées au rendu, remplies par le
+     * script. Voir `proposerFiches`.
+     */
+    horsClassement && recherche && (
+      <div data-hors-classement id="fiches-hors-classement" tabindex="-1" hidden>
+        <EtatVide titre="Hors du classement">
+          <span data-hors-classement-texte></span>
+          <ul class="fiches-hors-classement" data-hors-classement-fiches slot="action"></ul>
+        </EtatVide>
+      </div>
+    )
+  }
 </div>
 
 <script>
@@ -265,6 +291,7 @@ const repliable = aFiltres && replier !== undefined;
     const compteFiltres = bloc.querySelector<HTMLElement>('[data-compte-filtres]');
     const reinitialiser = bloc.querySelector<HTMLButtonElement>('[data-reinitialiser]');
     const etiquettes = bloc.querySelector<HTMLElement>('[data-etiquettes-actives]');
+    const horsClassement = bloc.querySelector<HTMLElement>('[data-hors-classement]');
 
     /*
      * Texte sur lequel porte la recherche, calculé une seule fois : refaire ce
@@ -629,10 +656,136 @@ const repliable = aFiltres && replier !== undefined;
 
       // L'état vide suit le même compte que le compteur : une seule source de
       // vérité, sans quoi les deux finiraient par se contredire.
-      etatVide?.toggleAttribute('hidden', totalVisible > 0);
+      // Sur /classement/, une liste vide attend la réponse des fiches hors
+      // classement avant d'afficher l'état vide : il paraissait le temps d'un
+      // aller-retour, puis cédait la place à une fiche.
+      const attendreFiches = horsClassement !== null && requete.length >= 2;
+      etatVide?.toggleAttribute('hidden', totalVisible > 0 || attendreFiches);
+      if (horsClassement) void proposerFiches(requete, totalVisible, compte?.textContent ?? '');
 
       afficherTri();
       afficherEtat();
+    }
+
+    /*
+     * LES FICHES HORS CLASSEMENT, sur /classement/ seulement (prop
+     * `horsClassement`). Un athlète sans total sur les trois mouvements à La
+     * Réunion a une fiche et aucune ligne au classement : 45 fiches sur 365
+     * le 19 décembre 2026, toutes au développé couché ou au soulevé de terre
+     * seuls. La recherche les disait introuvables, et l'état vide niait leur
+     * fiche (audit Sumi, n° 2).
+     *
+     * Dès deux caractères, le nom est AUSSI cherché dans /api/athletes.json,
+     * que la liste trouve des lignes ou non, tant qu'aucun filtre n'est
+     * actif : « Begue » trouve des classés et
+     * Chloé Begue, hors classement, et « julio vendomele » trouve Jean-Julio
+     * Vendomèle au classement comme Julio Vendomele hors classement. Le
+     * bloc ne s'affichait d'abord que sur une liste vide : 18 fiches sur 45
+     * restaient introuvables par le nom de famille (contre-vérification du
+     * 19 décembre 2026). Même normalisation que la liste. Une fiche dont
+     * l'adresse figure dans la liste est écartée : un filtre peut la cacher,
+     * elle reste classée. Le classement ne change pas, il reste celui du
+     * full power. Les filtres ne s'appliquent pas aux fiches hors
+     * classement, le fichier ne portant que les noms : sous un filtre, elles
+     * ne viennent qu'au secours d'une liste vide. Sinon le compteur
+     * additionnait des hommes à une liste de femmes.
+     *
+     * Le compteur l'annonce : « 3 athlètes sur 320, 1 fiche hors
+     * classement », la fin en lien vers le bloc, qu'une recherche large
+     * repousse à dix écrans sous la liste. Sans filtre, une liste vide laisse
+     * la place au bloc : la phrase de l'état vide nierait la fiche trouvée.
+     * Avec un filtre, l'état vide reste, au-dessus du bloc : le filtre peut
+     * aussi cacher un athlète classé du même nom. L'état vide attend la
+     * réponse pour paraître.
+     *
+     * LE FICHIER SE CHARGE AU PREMIER FOCUS DU CHAMP, pour que la réponse
+     * soit là à la première frappe : chargé à la frappe, il laissait l'état
+     * vide paraître le temps d'un aller-retour, et le compteur s'annoncer
+     * deux fois. Chaque appel prend un numéro, et seul le dernier écrit :
+     * une recherche vidée pendant un chargement lent ne voit pas revenir le
+     * bloc. Un chargement en échec n'est pas gardé : la frappe suivante le
+     * retente.
+     */
+    type Fiche = { adresse: string; nom: string; texte: string };
+    let fiches: Promise<Fiche[]> | null = null;
+    let dernierAppel = 0;
+
+    function chargerFiches(): Promise<Fiche[]> {
+      if (!fiches) {
+        const classees = new Set(
+          lignes.map((l) => l.querySelector('a[href^="/athlete/"]')?.getAttribute('href')),
+        );
+        fiches = fetch('/api/athletes.json')
+          .then((reponse) => {
+            if (!reponse.ok) throw new Error(String(reponse.status));
+            return reponse.json();
+          })
+          .then((json: Record<string, unknown>) =>
+            Object.entries(json)
+              .flatMap(([slug, nom]) => {
+                const adresse = `/athlete/${slug}/`;
+                return typeof nom === 'string' && !classees.has(adresse)
+                  ? [{ adresse, nom, texte: normaliser(nom) }]
+                  : [];
+              })
+              .sort((a, b) => a.nom.localeCompare(b.nom, 'fr')),
+          )
+          .catch(() => {
+            fiches = null;
+            return [];
+          });
+      }
+      return fiches;
+    }
+
+    async function proposerFiches(requete: string, totalVisible: number, texteCompte: string) {
+      const appel = ++dernierAppel;
+      const filtreActif = selects.some((s) => s.value !== '');
+      const chercher = requete.length >= 2 && (totalVisible === 0 || !filtreActif);
+      const trouvees = chercher
+        ? (await chargerFiches()).filter((f) => f.texte.includes(requete))
+        : [];
+      if (!horsClassement || appel !== dernierAppel) return;
+
+      horsClassement.hidden = trouvees.length === 0;
+      etatVide?.toggleAttribute('hidden', totalVisible > 0 || (trouvees.length > 0 && !filtreActif));
+      if (trouvees.length === 0) return;
+
+      const n = trouvees.length;
+      const texte = horsClassement.querySelector<HTMLElement>('[data-hors-classement-texte]');
+      if (texte) {
+        texte.textContent =
+          n === 1
+            ? `Le classement retient le total des trois mouvements, et ${trouvees[0]!.nom} n'en a aucun à La Réunion. Ses barres sont sur sa fiche.`
+            : `Le classement retient le total des trois mouvements, et ces ${n} athlètes n'en ont aucun à La Réunion. Leurs barres sont sur leur fiche.`;
+      }
+      horsClassement.querySelector('[data-hors-classement-fiches]')?.replaceChildren(
+        ...trouvees.map((f) => {
+          const lien = document.createElement('a');
+          lien.href = f.adresse;
+          lien.textContent = f.nom;
+          const element = document.createElement('li');
+          element.append(lien);
+          return element;
+        }),
+      );
+      if (compte) {
+        const fin = `${n} ${n > 1 ? 'fiches' : 'fiche'} hors classement`;
+        if (totalVisible === 0) compte.textContent = `${texteCompte}, ${fin}`;
+        else {
+          const lien = document.createElement('a');
+          lien.href = '#fiches-hors-classement';
+          lien.textContent = fin;
+          // Sans entrée d'historique : Retour laissait l'adresse en désaccord
+          // avec la recherche affichée.
+          lien.addEventListener('click', (e) => {
+            e.preventDefault();
+            horsClassement.scrollIntoView();
+            horsClassement.focus({ preventScroll: true });
+          });
+          compte.replaceChildren(`${texteCompte}, `, lien);
+        }
+      }
     }
 
     /** Le nom d'une colonne tel que l'écrit son en-tête : « Poids de corps ». */
@@ -686,6 +839,15 @@ const repliable = aFiltres && replier !== undefined;
     function afficherTri() {
       const entete = colonneTri === null ? undefined : colonnes.get(colonneTri);
       const visible = entete !== undefined && !estOrdreServi(entete.cellIndex, sensAscendant);
+
+      /*
+       * L'ordre affiché, quand il diffère de l'ordre servi, posé sur le bloc
+       * en `data-ordre` : une liste y accorde sa présentation. RankingTable
+       * fait dominer les Dots triés aux Dots, et tait les mouvements sur
+       * douze mois, calculés sur l'ordre servi.
+       */
+      if (visible && entete) bloc.dataset.ordre = entete.dataset.cle ?? String(entete.cellIndex);
+      else delete bloc.dataset.ordre;
 
       if (triActif) triActif.hidden = !visible;
       if (!visible || !entete) {
@@ -944,6 +1106,8 @@ const repliable = aFiltres && replier !== undefined;
       appliquer();
       ecrireAdresse();
     });
+    // Les fiches hors classement se chargent dès que le champ est atteint.
+    if (horsClassement) champ?.addEventListener('focus', () => void chargerFiches());
     for (const select of selects) {
       select.addEventListener('change', () => {
         ajusterOptions();
@@ -996,6 +1160,9 @@ const repliable = aFiltres && replier !== undefined;
       if (boutonFiltres.offsetParent === null) return;
       basculerPanneau(false);
       boutonFiltres.focus();
+      // La touche est prise : le chat ou la carte des nouveautés ne se
+      // ferment pas du même appui (lib/couches.ts, echapLibre).
+      evenement.preventDefault();
     });
 
     if (interactif) lireAdresse();
@@ -1089,5 +1256,26 @@ const repliable = aFiltres && replier !== undefined;
      l'attribut `hidden` serait ignoré et les lignes filtrées resteraient là. */
   :global([data-tableau-interactif] tr[hidden]) {
     display: none !important;
+  }
+
+  /*
+   * LES FICHES HORS CLASSEMENT, une par ligne et centrées comme l'état vide.
+   * Un lien seul sur sa ligne garde ses 44 px, comme `.fil a` (tokens.css).
+   * Les liens sont créés par le script, d'où `:global(a)`. Le nom passe à la
+   * ligne, jamais tronqué.
+   */
+  .fiches-hors-classement {
+    display: grid;
+    justify-items: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .fiches-hors-classement :global(a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--cible-min);
+    font-weight: 700;
   }
 </style>

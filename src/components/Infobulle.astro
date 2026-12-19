@@ -18,7 +18,20 @@
  * lisent la description d'un élément référencé même lorsqu'il est masqué
  * visuellement, ce qui évite de dupliquer le texte pour eux.
  *
- * AUCUN JAVASCRIPT. Le survol et le focus sont des états CSS.
+ * LE CSS OUVRE, LE SCRIPT DU LEXIQUE COMPLÈTE. Le survol et le focus sont
+ * des états CSS : la bulle s'ouvre sans JavaScript. lib/bulles-lexique.ts,
+ * chargé sur chaque page, ajoute ce que le critère 1.4.13 des WCAG 2.2
+ * demande en plus (audit Sumi du 18 décembre 2026, n° 9) :
+ *
+ *   Échap   ferme la bulle sans déplacer le pointeur ni le focus
+ *           (`data-ferme`), et elle reste close tant que l'un des deux est
+ *           là. Un clic sur la pastille, Entrée ou Espace la rouvre.
+ *   garde   la dernière pastille survolée garde sa bulle tant que le
+ *           pointeur reste dans le glossaire, bulle comprise (`data-survol`).
+ *
+ * Le script trouve ces pastilles par `.glossaire .terme` et leur bulle par
+ * `.bulle`, et lib/couches.ts lit aussi `.glossaire .bulle` : renommer l'une
+ * de ces classes, ici ou dans Glossaire.astro, les prive du script en silence.
  */
 import type { Terme } from '../lib/glossaire';
 
@@ -120,15 +133,44 @@ const { terme } = Astro.props;
        la bulle du fond. */
     visibility: hidden;
     opacity: 0;
+    /* Fermée, elle laisse passer le pointeur dès l'instant, fondu compris :
+       une bulle qui s'efface ne prend pas le survol de celle qui s'ouvre. */
+    pointer-events: none;
     transition:
       opacity 0.12s ease,
       visibility 0.12s;
   }
 
+  /* Un pont transparent couvre l'écart de 8 px entre la bande et la bulle,
+     filet compris : le pointeur qui descend vers elle reste sur elle. Il
+     hérite de sa visibilité et n'existe donc que bulle ouverte. */
+  .bulle::before {
+    content: '';
+    position: absolute;
+    right: -2px;
+    bottom: 100%;
+    left: -2px;
+    height: calc(var(--space-2) + 2px);
+  }
+
+  /* Ouverte au survol, au focus, et gardée par lib/bulles-lexique.ts tant que
+     le pointeur reste dans le glossaire. */
   .terme:hover .bulle,
-  .terme:focus-within .bulle {
+  .terme:focus-within .bulle,
+  .terme[data-survol] .bulle {
     visibility: visible;
     opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Échap l'emporte sur le survol, le focus et la garde : même spécificité,
+     écrite après. Une pastille qui cède sa place à un survol se cache de
+     même, le temps de ce survol. */
+  .terme[data-ferme] .bulle,
+  .terme[data-cede] .bulle {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -19,11 +19,20 @@
  * consentement ne serait pas éclairé. Ne pas le retirer.
  *
  * Tant que rien n'est accepté, AUCUN script tiers n'est chargé.
+ *
+ * AU CLAVIER : BaseLayout la rend juste après le lien d'évitement, si bien
+ * que ses deux boutons sont les premiers atteints, et sa hauteur est réservée
+ * au défilement tant qu'elle est visible (lib/couches.ts) : le focus ne passe
+ * plus dessous. Audit Sumi du 18 décembre 2026, n° 4.
+ *
+ * UNE COUCHE À LA FOIS : elle s'efface, sans que rien soit choisi, tant que
+ * le chat ou un menu de l'en-tête est ouvert, qu'elle recouvrirait, et
+ * revient à leur fermeture.
  */
 ---
 
-<div class="banniere" data-banniere-consentement hidden>
-  <p class="titre">Améliorer le site</p>
+<div class="banniere" data-banniere-consentement role="region" aria-labelledby="titre-consentement" hidden>
+  <h2 class="titre" id="titre-consentement" tabindex="-1">Améliorer le site</h2>
   <p class="texte">
     Ce site peut analyser la navigation pour repérer ce qui gêne et corriger
     l'ergonomie. C'est entièrement facultatif, et tout fonctionne à l'identique
@@ -37,10 +46,30 @@
 
 <script>
   import { EVENEMENT_CONSENTEMENT, enregistrerChoix, lireChoix } from '../lib/consentement';
+  import { reserverEnBas } from '../lib/couches';
 
   const banniere = document.querySelector<HTMLElement>('[data-banniere-consentement]');
+  const menus = document.querySelectorAll<HTMLDetailsElement>('header details');
+  // Le choix voyage aussi dans l'évènement : quand le navigateur refuse le
+  // stockage, lireChoix() reste vide, et la bannière ne se fermait plus.
+  let choisi = lireChoix() !== null;
 
-  if (banniere && lireChoix() === null) banniere.hidden = false;
+  const montrer = () => {
+    if (!banniere) return;
+    const chatOuvert = document.querySelector<HTMLElement>('#chat-flottant')?.hidden === false;
+    const menuOuvert = [...menus].some((menu) => menu.open);
+    // Effacée sans choix, elle reviendra : lib/couches.ts lui garde sa place,
+    // et le chat lit cet attribut pour rendre le focus à son titre.
+    banniere.toggleAttribute('data-retour', !choisi);
+    banniere.hidden = choisi || chatOuvert || menuOuvert;
+  };
+
+  if (banniere) {
+    montrer();
+    reserverEnBas(banniere);
+    document.addEventListener('sbd:chat', montrer);
+    for (const menu of menus) menu.addEventListener('toggle', montrer);
+  }
 
   for (const bouton of banniere?.querySelectorAll<HTMLButtonElement>('[data-consentement]') ??
     []) {
@@ -51,7 +80,8 @@
 
   // Se ferme sur tout choix, y compris donné par le bloc de /confidentialite/.
   document.addEventListener(EVENEMENT_CONSENTEMENT, () => {
-    if (banniere) banniere.hidden = true;
+    choisi = true;
+    montrer();
   });
 </script>
 
@@ -79,6 +109,8 @@
     font-family: var(--font-display);
     font-weight: 700;
     font-size: var(--step-0);
+    line-height: inherit;
+    letter-spacing: normal;
     margin: 0 0 var(--space-2);
   }
 
@@ -111,8 +143,12 @@
     cursor: pointer;
   }
 
+  /* Le texte fonce au survol : sur l'aplat léger, --accent ne tenait que
+     4,20:1 en thème clair. --accent-hover y fait 7,58:1, et 9,65:1 en
+     sombre. Relevé en contre-vérifiant le lot 1 de l'audit Sumi. */
   .actions button:hover {
     background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent-hover);
   }
 
   /* Sur les écrans étroits, la carte s'étire d'un bord à l'autre : une carte

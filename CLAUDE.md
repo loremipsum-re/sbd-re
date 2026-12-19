@@ -21,6 +21,7 @@ par GitHub Actions.
 - [docs/comptes.md](docs/comptes.md) : le plan de travail des comptes, profils et chat, arrêté le 6 novembre 2026. Modèle de données, règles d'accès, parcours, phases pas à pas. Il remplace une partie de communaute.md.
 - [docs/forum.md](docs/forum.md) : le plan du forum, du fil, des notifications et du chat revu, préparé le 7 novembre 2026. Catégories proposées et questions ouvertes, rien de construit.
 - [docs/architecture.md](docs/architecture.md) : la forme d'ensemble du système, ses points fragiles classés, et les signaux qui imposeront de la revoir.
+- [docs/audit-sumi.md](docs/audit-sumi.md) : l'audit de design Sumi du 18 décembre 2026, 68/100. Feuille de route numérotée de 1 à 60, trois décisions à reconsidérer, motifs systémiques. Un commit qui corrige un constat cite son numéro.
 
 ## Attentes de travail
 
@@ -83,7 +84,7 @@ la mention « à compléter » tant que l'auteur ne les a pas fournis.
 | `/saisons/`, `/saisons/<année>/` | Depuis le 12 novembre 2026. Une ligne par année, puis chaque saison : chiffres, les dix premiers aux Dots de l'année (`topDots(…, false)`, sans évolution, qui n'a pas de sens sur une seule année), records battus et toujours en cours, compétitions. Calculs dans `lib/saisons.ts` |
 | `/communes/`, `/communes/<commune>/` | Depuis le 12 novembre 2026. Les communes qui ont accueilli une compétition (champ `meetTown`), puis chaque commune : chiffres, records établis sur place et toujours en cours, compétitions, salles actives de la collection `salles`. Calculs et accord « à / au » (`aLaCommune`) dans `lib/communes.ts` |
 | `/exterieur/` | Résultats obtenus hors de La Réunion |
-| `/athlete/<slug>/` | Une fiche par athlète. Un membre connecté y réclame la sienne, « C'est votre fiche ? » en bas de page, et l'admin relie ou refuse depuis `/compte/admin/` : relié, le profil mène à la fiche et la fiche au profil (`components/FicheMembre.astro`, `api/revendication.php`, `lib/revendications.php`). `/api/athletes.json`, généré avec le site, dit au serveur quelles fiches existent |
+| `/athlete/<slug>/` | Une fiche par athlète. Un membre connecté y réclame la sienne, « C'est votre fiche ? » en bas de page, et l'admin relie ou refuse depuis `/compte/admin/` : relié, le profil mène à la fiche et la fiche au profil (`components/FicheMembre.astro`, `api/revendication.php`, `lib/revendications.php`). Trois rangs nommés : aux Dots, au total, par sexe aux Dots (audit Sumi, n° 1). `/api/athletes.json`, généré avec le site, dit au serveur quelles fiches existent, et à la recherche de `/classement/` lesquelles n'y ont pas de ligne |
 | `/communaute/` | L'entrée de la communauté depuis l'ouverture du 7 novembre 2026 : le forum, le fil, les barres à vérifier, le compte, puis la vitrine du 9 novembre (trois dernières actualités, top des membres en raw, dernières barres, par `api/communaute.php` et `lib/vitrine.php`), le fonctionnement, et un bouton qui ouvre le chat. `/communaute/chat/` renvoie à `/communaute/#chat`, qui l'ouvre aussi. **Le chat flotte sur toutes les pages** depuis le 9 novembre, bouton « Chat » dans le coin (`components/Chat.astro`, posé par `BaseLayout.astro`) : il n'interroge le serveur que fenêtre ouverte, et ses styles vivent sous `.chat-flottant` |
 | `/membres/`, `/membres/<pseudo>/` | L'annuaire, rendu par `api/annuaire.php` depuis le gabarit `/membres/-annuaire/` : les membres en cartes, les plus actifs d'abord, recherche par pseudo hors index. Profil public, rendu par `api/profil-page.php` depuis le gabarit `/membres/-gabarit/` (repères `%%NOM%%`), réécrit par le `.htaccess`. D'un coup d'œil depuis le 9 novembre : deux colonnes dès 56rem, la carte du membre (faits en icônes, chiffres) et les records en tuiles ; les icônes viennent de sprites posés par le gabarit, que PHP appelle par `<use>`. `noindex` tant que le profil n'a pas de performance. Plan des profils à `/sitemap-membres.xml` |
 | `/compte/`, `/compte/reglages/`, `/compte/a-verifier/`, `/compte/inscription/`, `/compte/connexion/`, `/compte/mot-de-passe/`, `/compte/recapitulatif/`, `/communaute/charte/` | Les comptes, servis par `public/api/*.php`. `/compte/` est le tableau de bord du membre depuis le 9 novembre : quatre chiffres, raccourcis en tuiles, puis deux colonnes dès 56rem (performances ; position au classement d'après `/api/positions.json`, fiche, sujets). Les réglages derrière l'engrenage, en cartes avec un sommaire collé à gauche, le récapitulatif par courriel coupé depuis le lien du courriel à `/compte/recapitulatif/`, le fil des barres à vérifier à `/compte/a-verifier/`. Prop `prive` de `BaseLayout` : `noindex`, hors plan de site, jamais de Clarity. Hors du menu : on y entre par Communauté |
@@ -106,7 +107,9 @@ redirigent, via une table générée dans `astro.config.mjs`.
 
 **La navigation se déclare dans `src/lib/navigation.ts`, source unique**,
 choix de l'auteur du 27 octobre 2026. Dès 48rem, la barre porte Classement,
-Records et Catégories (champ `barre`), puis le bouton Menu. Le panneau range
+Records et Catégories (champ `barre`), puis le bouton Menu. De 48 à 54rem,
+les onglets perdent leur icône pour laisser la place à « Connexion », mesuré
+le 18 décembre 2026. Le panneau range
 les rubriques en trois familles, Classements, Outils et Le site, sur deux
 colonnes dès 22,5rem. `/exterieur/` s'y appelle « Hors de l'île ». Saisons et
 Communes suivent Compétitions dans Classements, choix de l'auteur du
@@ -177,6 +180,17 @@ Points à ne pas casser :
   page ne déclare son tri par défaut, le script reconnaît la colonne qui
   reproduit l'ordre du HTML. Une page qui change l'ordre servi change donc
   aussi le libellé du bouton, sans rien d'autre à faire.
+- **`data-ordre`** : quand l'ordre affiché diffère de l'ordre servi, le
+  script pose sur le bloc la clé de la colonne de tri. `RankingTable` s'y
+  accorde : triée aux Dots, la liste fait dominer les Dots, et les flèches
+  d'évolution, comptées sur l'ordre au total, se taisent dans tout autre
+  ordre (audit Sumi, n° 12 et 13).
+- **`horsClassement`**, sur `/classement/` seulement : dès deux caractères,
+  la recherche cherche aussi le nom dans `/api/athletes.json` et propose,
+  sous la liste, les fiches qui n'ont pas de ligne au classement, faute de
+  total en full power. Sous un filtre, seulement sur une liste vide, le
+  fichier ne portant que les noms. Le compteur les annonce en lien vers le
+  bloc, et l'état vide attend la réponse pour paraître (audit Sumi, n° 2).
 - **Un état choisi porte l'aplat `--accent-fill` sous un filet `--accent`**,
   jamais l'aplat seul. En clair, l'aplat ne se détache de son voisin qu'à
   1,39:1, sous les 3:1 du critère 1.4.11 ; le filet tient 5,34:1.
@@ -268,6 +282,13 @@ mouvement, OpenPowerlifting renseigne quand même `totalKg`, avec la valeur de
 l'unique barre. Tout classement au total part de `fullPowerResults`, jamais de
 `results`.
 
+**Les ex aequo au total se départagent par la date**, le plus ancien
+d'abord et le plus récent en dernier, décision de l'auteur du 19 décembre
+2026 : `meilleurTotalParAthlete()` garde la première fois qu'un total est
+atteint et trie sur la date, le nom ne départageant qu'un même jour. Un
+membre (`/compte/`) ou un visiteur (`/simulateur/`) qui égale un total
+passe après.
+
 **Le meilleur total et le meilleur Dots sont deux choses distinctes**, chacune
 avec sa date et sa compétition. En descendant de catégorie, un athlète obtient
 un meilleur Dots avec un total inférieur.
@@ -304,12 +325,38 @@ de `tokens.css` l'applique. Un composant qui redéclare `font` écrit
 **Ordre d'empilement** : bannière de consentement et infobulle du glossaire 20,
 lien d'évitement, panneau du menu et panneau du compte 10, voile du menu 9,
 carte « Nouveau sur sbd.re » 8, fenêtre du chat 7, en-tête 6, bulles du
-lexique 5, boutons flottants et choix du mouvement des records 4. Les trois boutons flottants, du bas vers le
+lexique et voile du chat sur téléphone 5, boutons flottants et choix du mouvement des records 4. Les trois boutons flottants, du bas vers le
 haut « Chat », « Proposer » et retour en haut, sont réglés ensemble dans
 `BaseLayout.astro` : quand ils empiètent sur la colonne du contenu, ils se
 retirent à la descente et reviennent à la remontée. « Chat » et « Proposer »
 paraissent dès le haut de page, demande de l'auteur du 9 novembre ; tous
-trois s'effacent chat ouvert.
+trois s'effacent chat ouvert, et tant que la bannière de consentement, qui
+les recouvre, est affichée ; le retour en haut, sous la carte des nouveautés
+sur téléphone.
+
+**Une couche fixe ne cache jamais le focus** (WCAG 2.4.11, audit Sumi du
+18 décembre 2026). La bannière et la carte « Nouveau sur sbd.re » sont
+rendues juste après le lien d'évitement, et `reserverEnBas()` de
+`lib/couches.ts` réserve leur hauteur, au défilement (`scroll-padding-bottom`)
+et en fin de page (rembourrage de `body`), tant qu'elles sont visibles.
+Une couche qui paraît sur l'élément qui a le focus clavier le fait remonter
+au-dessus d'elle. Effacée pour une autre, elle porte `data-retour` et
+garde sa place en fin de page, pour que la lecture ne saute pas ; une place
+se rend avec 300 ms de retard, et un lecteur arrivé en bas y reste. La
+commande collée de `/records/` porte `scroll-padding-top` à la hauteur de
+l'en-tête plus la sienne. Sous 40rem, le chat ouvert rend main, footer et le
+lien d'évitement inertes, sous un voile ; l'en-tête reste utilisable.
+**Une couche à la fois** : ouvrir un menu de l'en-tête ferme le chat ; la
+bannière s'efface, sans choix enregistré, tant que le chat ou un menu est
+ouvert ; la carte, tant que la bannière, le chat ou un menu est là ; sur
+téléphone, le retour en haut s'efface sous la carte. Une nouvelle couche
+fixe entre dans ce contrat, et se remesure au vrai clavier à 320 et 375 px,
+bannière affichée ou non. **Un Échap ne ferme qu'une chose** : la carte et
+le chat ne se ferment depuis la page que si `echapLibre()` le permet ;
+toute commande qui prend Échap (menus de l'en-tête, fenêtre du chat, bulles
+du lexique et du glossaire, panneau des filtres) appelle `preventDefault`,
+et un `<dialog>` ouvert la garde pour lui. Une bulle laisse passer un Échap
+déjà pris, et Échap ferme d'abord la bulle qui a le focus ou le pointeur.
 
 **L'en-tête d'un membre connecté** porte, avec la cloche, le menu du compte
 (`lib/entete-compte.ts`) : espace, profil, notifications, réglages, avatar,
@@ -495,7 +542,11 @@ un tableau, une étiquette ou un bouton. Les articles sont soulignés seuls par
 le greffon `lib/lexique-markdown.ts`, chapeau compris depuis la décision de
 l'auteur du 28 octobre 2026 ; une empreinte du
 glossaire calculée dans `astro.config.mjs` vide leur cache quand il change. Le
-comportement vit dans `lib/bulles-lexique.ts`. Balisage à ne pas casser :
+comportement vit dans `lib/bulles-lexique.ts`, qui sert aussi les pastilles
+du glossaire repliable (`Infobulle.astro`, trouvées par `.glossaire .terme`) :
+Échap, la garde de la dernière bulle tant que le pointeur reste dans le
+glossaire (`data-survol`), une seule bulle à la fois (`data-cede`), audit
+Sumi n° 9. Balisage à ne pas casser :
 `span.lexique` insécable, qui contient la bulle (`span.lexique-bulle`,
 `role="tooltip"`, `hidden`) PUIS le mot (`span.lexique-mot`, `role="button"`,
 `tabindex="0"`). Jamais un `<button>` ni un `inline-block`, qui ouvrent une
@@ -510,7 +561,11 @@ projection vit dans le générateur, et `projeter` de `src/lib/carte.ts` la
 recopie pour placer les salles. Toute carte de l'île affiche la clé `source` et
 la Licence Ouverte ; l'attribution OpenStreetMap reste pour les positions des
 salles. Le placement des noms de commune est mesuré sur Archivo : à remesurer
-si la police change.
+si la police change. Sur la carte des salles, le focus clavier est UN anneau
+de 3 px peint en dernier, avec le nom de la salle recopié au-dessus ; la
+salle atteinte au clavier revient dans la vue, hors des boutons de zoom, et
+la page défile jusqu'à l'anneau, au-dessus des boutons flottants (audit
+Sumi, n° 11).
 
 **Le MySQL d'OVH n'est pas en mode strict.** Mesuré : MySQL 8.4.10, `sql_mode`
 réduit au seul `NO_ENGINE_SUBSTITUTION`. Une charge saisie à 1500 kg entrerait
@@ -664,7 +719,11 @@ prêt dans [db/schema.sql](db/schema.sql).
 `public/api/contact.php`, derrière la page `/partenariats/`. Il sert de modèle
 aux suivants. Destinataire écrit en dur, aucune donnée du visiteur dans les
 en-têtes, champ appât, délai minimal, et trois envois par heure et par adresse
-IP comptés avant l'envoi. Les bibliothèques de `public/api/lib/` restent en 403,
+IP comptés avant l'envoi. Le délai court de 4 s à 24 h, au-delà des 20 h du
+critère 2.2.1 : un refus de délai porte `raison` (`rapide` ou `expire`) et
+`serveur`, l'heure du serveur, dont la page tire l'écart de son horloge pour
+renvoyer sans recharger ni perdre la saisie (audit Sumi, n° 10). Même règle
+pour les suggestions et l'inscription. Les bibliothèques de `public/api/lib/` restent en 403,
 gardées par leur propre `.htaccess` et par `if (!defined('SBDRE_API'))`.
 
 **LES COURRIELS PARTENT PAR `mail()`, SIGNÉS DKIM PAR LE SITE LUI-MÊME**,

@@ -87,12 +87,16 @@ function jetonBienForme(string $jeton): bool
  * Refuse et met fin à la requête. Ne rend jamais la main : impossible
  * d'oublier un `return` derrière un refus. Même forme que contact.php,
  * `{ok, message}`, et le message est TOUJOURS écrit par le site.
+ * `$donnees` ajoute des clés que lit le script de la page, comme `raison`,
+ * sans jamais remplacer `ok` ni `message`.
+ *
+ * @param array<string, mixed> $donnees
  */
-function refuser(int $code, string $message): never
+function refuser(int $code, string $message, array $donnees = []): never
 {
     http_response_code($code);
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(['ok' => false, 'message' => $message], JSON_UNESCAPED_UNICODE);
+    echo json_encode(['ok' => false, 'message' => $message] + $donnees, JSON_UNESCAPED_UNICODE);
     exit;
 }
 

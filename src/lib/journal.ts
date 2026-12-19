@@ -49,6 +49,22 @@ export const LIBELLES_NATURE: Record<NatureEntree, string> = {
 
 export const JOURNAL: readonly EntreeJournal[] = [
   {
+    date: '2026-12-19',
+    nature: 'correction',
+    version: '1.21.3',
+    titre: 'Des rangs nommés et des athlètes retrouvables',
+    texte:
+      "La fiche d'un athlète dit si chaque rang se compte au total ou aux Dots, et la recherche du classement trouve aussi les athlètes qui n'ont pas de total sur les trois mouvements. Les définitions de « Comprendre les termes » se ferment avec Échap et restent ouvertes sous la souris, et un formulaire ouvert depuis longtemps se renvoie sans perdre sa saisie. Sur la carte des salles, la salle choisie au clavier est entourée d'un anneau bien visible et revient à l'écran. À total égal, l'athlète qui l'a réalisé le premier passe devant.",
+  },
+  {
+    date: '2026-12-19',
+    nature: 'correction',
+    version: '1.21.2',
+    titre: 'Le clavier ne se perd plus sous les fenêtres',
+    texte:
+      "Au clavier, l'élément actif reste visible au-dessus de la bannière de mesure d'audience, de la carte des nouveautés, du chat et du choix du mouvement des records. Une seule de ces fenêtres s'affiche à la fois, et Échap en ferme une seule. Sur téléphone, le chat ouvert pose un voile sur la page. Les survols jaunes restent lisibles en thème clair, et l'en-tête d'une tablette ne se chevauche plus.",
+  },
+  {
     date: '2026-11-14',
     nature: 'fonction',
     version: '1.21.0',

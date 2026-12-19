@@ -19,6 +19,10 @@
  * fois, c'est un de trop. Elle s'efface quand le chat s'ouvre.
  *
  * Empilement : 8, au-dessus de la fenêtre du chat (7), sous le voile du menu.
+ *
+ * AU CLAVIER : rendue tôt dans la page (BaseLayout), sa hauteur réservée au
+ * défilement tant qu'elle est visible (lib/couches.ts), et Échap la ferme
+ * d'où que vienne la touche. Audit Sumi du 18 décembre 2026, n° 8.
  */
 import { version } from '../../package.json';
 import { JOURNAL } from '../lib/journal';
@@ -42,6 +46,8 @@ const annonces = JOURNAL.filter((e) => e.nature === 'fonction' && e.version).sli
 </aside>
 
 <script>
+  import { echapLibre, reserverEnBas } from '../lib/couches';
+
   const carte = document.querySelector<HTMLElement>('[data-nouveautes]')!;
   const CLE = 'sbd-version-vue';
   /** La version qui précède l'ouverture de la communauté. */
@@ -83,10 +89,29 @@ const annonces = JOURNAL.filter((e) => e.nature === 'fonction' && e.version).sli
     if (lignes.length > 0) {
       for (const li of lignes) li.hidden = false;
       let fermee = false;
+      // Vrai quand elle attend un écran plus grand : elle ne garde pas sa place.
+      let attend = false;
       const banniere = document.querySelector<HTMLElement>('[data-banniere-consentement]');
       const chat = document.querySelector<HTMLElement>('#chat-flottant');
+      const menus = document.querySelectorAll<HTMLDetailsElement>('header details');
       const montrer = () => {
-        carte.hidden = fermee || (banniere !== null && !banniere.hidden) || (chat !== null && !chat.hidden);
+        // Une couche à la fois : ni avec la bannière, ni avec le chat, ni avec
+        // un menu de l'en-tête, dont elle recouvrait le panneau.
+        const menuOuvert = [...menus].some((menu) => menu.open);
+        const autre = menuOuvert || (banniere !== null && !banniere.hidden) || (chat !== null && !chat.hidden);
+        carte.hidden = fermee || autre;
+        // Sur un écran très court (320 × 568), elle en couvrirait plus de la
+        // moitié et le focus passerait dessous quoi qu'on réserve : elle attend
+        // un écran plus grand, ou la page des mises à jour. Non marquée vue.
+        // Sauf si elle a le focus : il tomberait sur body.
+        const focus = carte.contains(document.activeElement);
+        if (!carte.hidden) {
+          attend = !focus && carte.offsetHeight > innerHeight / 2;
+          if (attend) carte.hidden = true;
+        }
+        // Effacée pour une autre couche, elle reviendra : lib/couches.ts lui
+        // garde sa place. Pas quand elle attend un écran plus grand.
+        carte.toggleAttribute('data-retour', !fermee && autre && !attend);
       };
       const fermer = () => {
         fermee = true;
@@ -95,11 +120,18 @@ const annonces = JOURNAL.filter((e) => e.nature === 'fonction' && e.version).sli
       };
       carte.querySelector('[data-fermer-nouveautes]')!.addEventListener('click', fermer);
       carte.querySelector('[data-voir-nouveautes]')!.addEventListener('click', marquerVue);
-      carte.addEventListener('keydown', (evenement) => {
-        if (evenement.key === 'Escape') fermer();
+      // Échap ferme la carte même quand le focus est ailleurs : elle s'affiche
+      // sans qu'on l'ait demandée. Sauf si la touche revient d'abord à autre
+      // chose, un champ, un menu, une bulle (lib/couches.ts).
+      document.addEventListener('keydown', (evenement) => {
+        if (!carte.hidden && echapLibre(evenement)) fermer();
       });
+      reserverEnBas(carte);
       document.addEventListener('sbd:consentement', () => setTimeout(montrer));
       document.addEventListener('sbd:chat', montrer);
+      for (const menu of menus) menu.addEventListener('toggle', montrer);
+      // Une rotation en paysage peut lui faire dépasser la moitié de l'écran.
+      addEventListener('resize', montrer);
       // Après la bannière, qui décide de son affichage au chargement.
       setTimeout(montrer);
     }
@@ -182,10 +214,13 @@ const annonces = JOURNAL.filter((e) => e.nature === 'fonction' && e.version).sli
     padding: 0 0 0 var(--space-4);
   }
 
+  /* --accent-hover plutôt que --accent : sur le fond de la carte, --accent
+     ne tenait que 4,32:1 en thème clair. 7,79:1 ainsi, 10,48:1 en sombre. */
   a {
     display: inline-flex;
     align-items: center;
     min-height: var(--cible-min);
     font-weight: 700;
+    color: var(--accent-hover);
   }
 </style>
