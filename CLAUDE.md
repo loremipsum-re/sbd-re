@@ -282,6 +282,13 @@ mouvement, OpenPowerlifting renseigne quand même `totalKg`, avec la valeur de
 l'unique barre. Tout classement au total part de `fullPowerResults`, jamais de
 `results`.
 
+**Les ex aequo au total se départagent par la date**, le plus ancien
+d'abord et le plus récent en dernier, décision de l'auteur du 19 décembre
+2026 : `meilleurTotalParAthlete()` garde la première fois qu'un total est
+atteint et trie sur la date, le nom ne départageant qu'un même jour. Un
+membre (`/compte/`) ou un visiteur (`/simulateur/`) qui égale un total
+passe après.
+
 **Le meilleur total et le meilleur Dots sont deux choses distinctes**, chacune
 avec sa date et sa compétition. En descendant de catégorie, un athlète obtient
 un meilleur Dots avec un total inférieur.
