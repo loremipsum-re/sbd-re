@@ -51,6 +51,14 @@ export const JOURNAL: readonly EntreeJournal[] = [
   {
     date: '2026-12-19',
     nature: 'correction',
+    version: '1.21.3',
+    titre: 'Des rangs nommés et des athlètes retrouvables',
+    texte:
+      "La fiche d'un athlète dit si chaque rang se compte au total ou aux Dots, et la recherche du classement trouve aussi les athlètes qui n'ont pas de total sur les trois mouvements. Les définitions de « Comprendre les termes » se ferment avec Échap et restent ouvertes sous la souris, et un formulaire ouvert depuis longtemps se renvoie sans perdre sa saisie. Sur la carte des salles, la salle choisie au clavier est entourée d'un anneau bien visible et revient à l'écran.",
+  },
+  {
+    date: '2026-12-19',
+    nature: 'correction',
     version: '1.21.2',
     titre: 'Le clavier ne se perd plus sous les fenêtres',
     texte:
