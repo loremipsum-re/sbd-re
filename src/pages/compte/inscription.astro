@@ -123,7 +123,10 @@ import '../../styles/compte.css';
 
   const form = document.querySelector<HTMLFormElement>('[data-inscription]')!;
   const depuis = form.querySelector<HTMLInputElement>('[data-depuis]')!;
-  const horodater = () => (depuis.value = String(Math.floor(Date.now() / 1000)));
+  // Corrigé de l'écart entre l'horloge de l'appareil et celle du serveur,
+  // appris au premier refus de délai.
+  let ecart = 0;
+  const horodater = () => (depuis.value = String(Math.floor(Date.now() / 1000 + ecart)));
   horodater();
 
   // Pas de redirection : le compte n'est utilisable qu'après le clic sur le
@@ -139,9 +142,10 @@ import '../../styles/compte.css';
         site: champ(donnees, 'site'),
         depuis: Number(champ(donnees, 'depuis')),
       });
-      // Horodatage périmé : un nouveau repart de maintenant, et la saisie
-      // reste en place pour le renvoi (audit Sumi, n° 10).
-      if (reponse.raison === 'expire') horodater();
+      // Refus de délai : un nouvel horodatage repart de maintenant, et la
+      // saisie reste en place pour le renvoi (audit Sumi, n° 10).
+      if (typeof reponse.serveur === 'number') ecart = reponse.serveur - Date.now() / 1000;
+      if (reponse.raison === 'expire' || reponse.raison === 'rapide') horodater();
       return reponse;
     },
     () => {

@@ -67,12 +67,16 @@ export function brancher(
 
   form.addEventListener('submit', async (evenement) => {
     evenement.preventDefault();
+    // Désactivé, le bouton perd le focus, qui tombait sur la page : on le
+    // lui rend, pour qu'un renvoi au clavier ne demande pas de le chercher.
+    const avaitFocus = document.activeElement === bouton;
     bouton.disabled = true;
     afficher(zone, 'Envoi en cours…', true);
 
     const reponse = await envoyer(new FormData(form));
 
     bouton.disabled = false;
+    if (avaitFocus && document.activeElement === document.body) bouton.focus();
     afficher(zone, reponse.message, reponse.ok);
     if (reponse.ok) apres?.(reponse);
   });

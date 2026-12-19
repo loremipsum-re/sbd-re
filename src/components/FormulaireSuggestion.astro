@@ -116,7 +116,13 @@ const id = (nom: string) => `${prefixe}-${nom}`;
     const depuis = form.querySelector<HTMLInputElement>('[data-depuis]')!;
     const page = form.querySelector<HTMLInputElement>('[data-page]')!;
 
-    const horodater = () => (depuis.value = String(Math.floor(Date.now() / 1000)));
+    /*
+     * L'écart entre l'horloge de l'appareil et celle du serveur, appris au
+     * premier refus de délai : décalée de quelques heures, elle faisait
+     * échouer chaque renvoi (contre-vérification du 19 décembre 2026).
+     */
+    let ecart = 0;
+    const horodater = () => (depuis.value = String(Math.floor(Date.now() / 1000 + ecart)));
     horodater();
 
     /*
@@ -141,10 +147,14 @@ const id = (nom: string) => `${prefixe}-${nom}`;
       etat.textContent = texte;
       etat.dataset.ok = ok ? 'oui' : 'non';
       etat.hidden = false;
+      // Dans la fenêtre « Proposer », le message tombait sous son bord bas.
+      etat.scrollIntoView({ block: 'nearest' });
     };
 
     form.addEventListener('submit', async (evenement) => {
       evenement.preventDefault();
+      // Désactivé, le bouton perd le focus : on le lui rend après l'envoi.
+      const avaitFocus = document.activeElement === bouton;
       bouton.disabled = true;
       afficher('Envoi en cours…', true);
 
@@ -161,15 +171,17 @@ const id = (nom: string) => `${prefixe}-${nom}`;
           if (form.dataset.origine === 'dialogue') page.value = location.pathname;
         }
         // Après un succès, la suggestion suivante repart de maintenant. Après
-        // un horodatage périmé aussi, et la saisie reste en place pour le
+        // un refus de délai aussi, et la saisie reste en place pour le
         // renvoi (audit Sumi, n° 10).
-        if (donnees.ok || donnees.raison === 'expire') horodater();
+        if (typeof donnees.serveur === 'number') ecart = donnees.serveur - Date.now() / 1000;
+        if (donnees.ok || donnees.raison === 'expire' || donnees.raison === 'rapide') horodater();
       } catch {
         afficher("L'envoi a échoué. Écrivez directement à hello@loremipsum.re.", false);
       } finally {
         // Réactivé quoi qu'il arrive : un bouton mort après une panne réseau
         // enferme le visiteur.
         bouton.disabled = false;
+        if (avaitFocus && document.activeElement === document.body) bouton.focus();
       }
     });
   }

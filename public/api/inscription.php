@@ -30,7 +30,8 @@ if (texte('site') !== '') {
     repondreOk('Compte créé. Ouvrez le lien reçu par courriel pour l\'activer.');
 }
 // Deux refus distincts, la saisie reste en place dans les deux cas (audit
-// Sumi, n° 10). Sur un horodatage absent ou périmé, la page en pose un nouveau.
+// Sumi, n° 10). La page pose alors un nouvel horodatage, corrigé de l'écart
+// entre son horloge et `serveur`, l'heure du serveur.
 $depuis = (int) (entree()['depuis'] ?? 0);
 $maintenant = time();
 if (delaiExpire($depuis, $maintenant)) {
@@ -38,11 +39,15 @@ if (delaiExpire($depuis, $maintenant)) {
         422,
         'La page est ouverte depuis plus de ' . intdiv(DELAI_MAXIMAL_SECONDES, 3600)
             . "\u{00A0}heures. Renvoyez dans quelques secondes\u{00A0}: votre saisie est conservée.",
-        ['raison' => 'expire'],
+        ['raison' => 'expire', 'serveur' => $maintenant],
     );
 }
 if (!delaiHumain($depuis, $maintenant)) {
-    refuser(422, "Envoi trop rapide. Patientez quelques secondes puis renvoyez\u{00A0}: votre saisie est conservée.");
+    refuser(
+        422,
+        "Envoi trop rapide. Patientez quelques secondes puis renvoyez\u{00A0}: votre saisie est conservée.",
+        ['raison' => 'rapide', 'serveur' => $maintenant],
+    );
 }
 
 $pseudo = mb_strtolower(texte('pseudo'));

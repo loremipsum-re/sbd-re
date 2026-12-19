@@ -83,7 +83,7 @@ header('X-Content-Type-Options: nosniff');
  * `$donnees` ajoute des clés que lit le script du formulaire, comme `raison`,
  * sans jamais remplacer `ok` ni `message`.
  *
- * @param array<string, string> $donnees
+ * @param array<string, string|int> $donnees
  */
 function repondre(int $code, string $message, bool $ok = false, array $donnees = []): never
 {
@@ -138,7 +138,9 @@ if (trim((string) ($_POST['site'] ?? '')) !== '') {
  * Deux refus distincts, et la saisie reste en place dans les deux cas (audit
  * Sumi, n° 10). Un horodatage absent ou périmé porte `raison`, que le script
  * du formulaire lit pour en poser un nouveau : sans cela, chaque renvoi
- * repartait de l'ancien et échouait encore.
+ * repartait de l'ancien et échouait encore. Les deux refus portent aussi
+ * `serveur`, l'heure du serveur : la page en tire l'écart de l'horloge de
+ * l'appareil, qui, décalée de quelques heures, faisait échouer chaque renvoi.
  */
 $affiche = (int) ($_POST['depuis'] ?? 0);
 $ecoule = time() - $affiche;
@@ -147,11 +149,15 @@ if ($affiche <= 0 || $ecoule > DELAI_MAXIMAL) {
         422,
         'La page est ouverte depuis plus de ' . intdiv(DELAI_MAXIMAL, 3600)
             . "\u{00A0}heures. Renvoyez dans quelques secondes\u{00A0}: votre texte est conservé.",
-        donnees: ['raison' => 'expire'],
+        donnees: ['raison' => 'expire', 'serveur' => time()],
     );
 }
 if ($ecoule < DELAI_MINIMAL) {
-    repondre(422, "Envoi trop rapide. Patientez quelques secondes puis renvoyez\u{00A0}: votre texte est conservé.");
+    repondre(
+        422,
+        "Envoi trop rapide. Patientez quelques secondes puis renvoyez\u{00A0}: votre texte est conservé.",
+        donnees: ['raison' => 'rapide', 'serveur' => time()],
+    );
 }
 
 // -----------------------------------------------------------------------------
