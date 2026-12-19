@@ -29,6 +29,26 @@ const MARGE = 16;
 /** Dernière réserve mesurée de chaque couche, oubliée quand l'écran change. */
 const mesures = new Map<HTMLElement, number>();
 
+/**
+ * La place en fin de page grandit tout de suite, et se rend avec un temps de
+ * retard : une couche qui en remplace une autre, la carte des nouveautés
+ * après « Refuser », a le temps de prendre la sienne. Rendue d'un coup, en
+ * bas de page, la lecture remontait de 245 px puis la carte couvrait le pied.
+ */
+let retrait: ReturnType<typeof setTimeout> | undefined;
+const placer = (voulu: string) => {
+  clearTimeout(retrait);
+  const actuel = parseFloat(document.body.style.paddingBottom) || 0;
+  if ((parseFloat(voulu) || 0) >= actuel) {
+    // Un lecteur arrivé en bas y reste : la carte, plus haute que la
+    // bannière qu'elle remplace, recouvrait sinon le pied de page.
+    const page = document.documentElement;
+    const enBas = scrollY > 0 && scrollY + innerHeight >= page.scrollHeight - 1;
+    document.body.style.paddingBottom = voulu;
+    if (enBas) scrollTo({ top: page.scrollHeight, behavior: 'instant' });
+  } else retrait = setTimeout(() => (document.body.style.paddingBottom = voulu), 300);
+};
+
 const ajuster = () => {
   let reserve = 0;
   let garde = 0;
@@ -46,7 +66,7 @@ const ajuster = () => {
   }
   const px = (n: number) => (n > 0 ? `${Math.ceil(n)}px` : '');
   document.documentElement.style.scrollPaddingBottom = px(reserve);
-  document.body.style.paddingBottom = px(Math.max(reserve, garde));
+  placer(px(Math.max(reserve, garde)));
 
   const actif = document.activeElement;
   if (reserve === 0 || !(actif instanceof HTMLElement) || actif === document.body) return;
