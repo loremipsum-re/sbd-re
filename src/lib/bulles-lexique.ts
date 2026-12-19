@@ -43,6 +43,15 @@
  *      Une autre pastille croisée en route ouvre la sienne, selon la règle
  *      de l'audit. Un clic ailleurs ou un focus parti ailleurs la lâchent.
  *
+ *   6. UNE BULLE DU GLOSSAIRE À LA FOIS, ET LE DERNIER GESTE L'EMPORTE
+ *      (contre-vérification du 19 décembre 2026). Le focus qui arrive
+ *      ailleurs ferme la bulle survolée : elle couvrait « Calcul en
+ *      images », posé juste dessous, sous le pointeur resté sur elle. Le
+ *      pointeur qui arrive sur une pastille ferme celle qui a le focus : les
+ *      deux bulles se superposaient. Un clic sur la bulle la ferme, sauf s'il
+ *      sélectionne du texte : elle couvre l'élément suivant, que le pointeur
+ *      ne pouvait plus atteindre sans faire le tour.
+ *
  * Quatre états, en attributs sur le terme, lus par tokens.css pour le
  * lexique et par Infobulle.astro pour le glossaire :
  *   data-ouvert  épinglée par un toucher, un clic, Entrée ou Espace (lexique),
@@ -211,8 +220,11 @@ if (document.querySelector(TERMES)) {
     // Une pastille du glossaire, sous une souris ou un stylet : sa bulle
     // devient la bulle gardée. Le doigt n'a pas de trajet à protéger.
     if (e.pointerType === 'touch') return;
-    for (const autre of document.querySelectorAll<HTMLElement>('.glossaire .terme[data-survol]')) {
-      if (autre !== terme) autre.removeAttribute('data-survol');
+    for (const autre of document.querySelectorAll<HTMLElement>('.glossaire .terme')) {
+      if (autre === terme) continue;
+      autre.removeAttribute('data-survol');
+      // Celle qui a le focus se ferme : une seule bulle à la fois (point 6).
+      if (autre.contains(document.activeElement)) fermer(autre);
     }
     terme.setAttribute('data-survol', '');
   });
@@ -242,11 +254,14 @@ if (document.querySelector(TERMES)) {
   // Un focus arrivé de l'extérieur est un nouveau focus : comme un nouveau
   // survol, il lève la fermeture par Échap.
   document.addEventListener('focusin', (e) => {
-    // Le focus qui part ailleurs lâche la bulle gardée du glossaire : elle
-    // couvrirait l'élément qui le reçoit, comme « Calcul en images », posé
-    // juste dessous sur /classement/ (WCAG 2.4.11).
-    for (const garde of document.querySelectorAll<HTMLElement>('.glossaire .terme[data-survol]')) {
-      if (hors(garde, e.target)) garde.removeAttribute('data-survol');
+    // Le focus qui part ailleurs lâche la bulle gardée du glossaire, et
+    // ferme celle que le pointeur survole encore : elles couvriraient
+    // l'élément qui le reçoit, comme « Calcul en images », posé juste
+    // dessous sur /classement/ (WCAG 2.4.11, point 6).
+    for (const autre of document.querySelectorAll<HTMLElement>('.glossaire .terme')) {
+      if (!hors(autre, e.target)) continue;
+      if (autre.matches(':hover')) fermer(autre);
+      else autre.removeAttribute('data-survol');
     }
     const terme = termeDe(e.target);
     if (!terme) return;
@@ -275,10 +290,15 @@ if (document.querySelector(TERMES)) {
   }
 
   // La pastille du glossaire est un vrai bouton : son clic, qu'Entrée et
-  // Espace produisent aussi, rouvre la bulle fermée par Échap.
+  // Espace produisent aussi, rouvre la bulle fermée par Échap. Un clic sur
+  // la bulle elle-même la ferme, sauf s'il vient de sélectionner du texte :
+  // le clic suivant atteint ce qu'elle couvrait (point 6).
   document.addEventListener('click', (e) => {
     const terme = termeDe(e.target);
-    if (terme && !estLexique(terme)) terme.removeAttribute('data-ferme');
+    if (!terme || estLexique(terme)) return;
+    const surBulle = e.target instanceof Element && e.target.closest('.bulle') !== null;
+    if (!surBulle) terme.removeAttribute('data-ferme');
+    else if (getSelection()?.isCollapsed !== false) fermer(terme);
   });
 
   // Toucher ou cliquer ailleurs referme la bulle épinglée, ou gardée : un
@@ -298,12 +318,15 @@ if (document.querySelector(TERMES)) {
       // l'écoutent plus près du focus : un Échap ne ferme qu'une chose.
       if (e.defaultPrevented) return;
       // La touche est prise : le chat ou la carte des nouveautés ne se
-      // ferment pas du même appui (lib/couches.ts, echapLibre).
-      for (const terme of document.querySelectorAll<HTMLElement>(TERMES)) {
-        if (!visible(terme)) continue;
-        fermer(terme);
-        e.preventDefault();
-      }
+      // ferment pas du même appui (lib/couches.ts, echapLibre). Une sorte à
+      // la fois : la bulle du lexique d'abord, celle du glossaire à l'appui
+      // suivant. Un seul appui fermait les deux, posées à deux endroits.
+      const ouvertes = (selecteur: string) =>
+        [...document.querySelectorAll<HTMLElement>(selecteur)].filter(visible);
+      const lexique = ouvertes('.lexique');
+      const aFermer = lexique.length > 0 ? lexique : ouvertes('.glossaire .terme');
+      for (const terme of aFermer) fermer(terme);
+      if (aFermer.length > 0) e.preventDefault();
       return;
     }
     // Entrée et Espace sur le mot, comme sur un bouton. Espace ferait sinon
