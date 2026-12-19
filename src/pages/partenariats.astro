@@ -277,8 +277,9 @@ const texteSurTelephone = Math.floor(
     const bouton = form.querySelector('button[type="submit"]');
     const depuis = form.querySelector('#depuis');
 
-    // L'horodatage se pose maintenant, à l'ouverture de la page.
-    depuis.value = String(Math.floor(Date.now() / 1000));
+    // L'horodatage se pose à l'ouverture de la page.
+    const horodater = () => (depuis.value = String(Math.floor(Date.now() / 1000)));
+    horodater();
 
     const afficher = (texte, ok) => {
       etat.textContent = texte;
@@ -299,6 +300,10 @@ const texteSurTelephone = Math.floor(
         const donnees = await reponse.json();
         afficher(donnees.message, donnees.ok === true);
         if (donnees.ok) form.reset();
+        // Après un succès, la demande suivante repart de maintenant. Après un
+        // horodatage périmé aussi, et la saisie reste en place pour le renvoi
+        // (audit Sumi, n° 10).
+        if (donnees.ok || donnees.raison === 'expire') horodater();
       } catch {
         afficher(
           "L'envoi a échoué. Écrivez directement à hello@loremipsum.re.",

@@ -31,12 +31,14 @@ const LIENS_PAR_HEURE = 3;
 
 /**
  * Un formulaire d'inscription rempli en moins de 3 secondes n'a pas été lu :
- * c'est un robot. Au-delà de 2 heures, la page traînait dans un onglet. Même
- * piège que contact.php, à 3 secondes au lieu de 4 : un gestionnaire de mots
- * de passe remplit vite, et la case à cocher reste à cliquer.
+ * c'est un robot. Même piège que contact.php, à 3 secondes au lieu de 4 : un
+ * gestionnaire de mots de passe remplit vite, et la case à cocher reste à
+ * cliquer. Au-delà de 24 heures, l'horodatage est périmé et la page en pose
+ * un nouveau (delaiExpire). Une limite de plus de 20 heures satisfait
+ * d'office le critère 2.2.1 des WCAG (audit Sumi, n° 10).
  */
 const DELAI_MINIMAL_SECONDES = 3;
-const DELAI_MAXIMAL_SECONDES = 7200;
+const DELAI_MAXIMAL_SECONDES = 86400;
 
 /**
  * Freinage des mots de passe essayés en série : 5 échecs en 15 minutes sur
@@ -146,6 +148,15 @@ function delaiHumain(int $affiche, int $maintenant): bool
     $ecoule = $maintenant - $affiche;
 
     return $affiche > 0 && $ecoule >= DELAI_MINIMAL_SECONDES && $ecoule <= DELAI_MAXIMAL_SECONDES;
+}
+
+/**
+ * L'horodatage manque-t-il, ou dépasse-t-il le délai maximal ? La page reçoit
+ * alors `raison: 'expire'`, en pose un nouveau et garde la saisie.
+ */
+function delaiExpire(int $affiche, int $maintenant): bool
+{
+    return $affiche <= 0 || $maintenant - $affiche > DELAI_MAXIMAL_SECONDES;
 }
 
 /* =========================================================================

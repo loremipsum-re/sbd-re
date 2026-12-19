@@ -116,7 +116,8 @@ const id = (nom: string) => `${prefixe}-${nom}`;
     const depuis = form.querySelector<HTMLInputElement>('[data-depuis]')!;
     const page = form.querySelector<HTMLInputElement>('[data-page]')!;
 
-    depuis.value = String(Math.floor(Date.now() / 1000));
+    const horodater = () => (depuis.value = String(Math.floor(Date.now() / 1000)));
+    horodater();
 
     /*
      * Dans la fenêtre flottante, la page concernée est celle qu'on a sous les
@@ -156,11 +157,13 @@ const id = (nom: string) => `${prefixe}-${nom}`;
         afficher(donnees.message, donnees.ok === true);
         if (donnees.ok) {
           form.reset();
-          // Le formulaire remis à zéro perd son horodatage et sa page : on les
-          // repose, sans quoi un deuxième envoi serait refusé.
-          depuis.value = String(Math.floor(Date.now() / 1000));
+          // La remise à zéro vide la page concernée : on la repose.
           if (form.dataset.origine === 'dialogue') page.value = location.pathname;
         }
+        // Après un succès, la suggestion suivante repart de maintenant. Après
+        // un horodatage périmé aussi, et la saisie reste en place pour le
+        // renvoi (audit Sumi, n° 10).
+        if (donnees.ok || donnees.raison === 'expire') horodater();
       } catch {
         afficher("L'envoi a échoué. Écrivez directement à hello@loremipsum.re.", false);
       } finally {

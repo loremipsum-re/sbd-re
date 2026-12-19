@@ -130,15 +130,20 @@ import '../../styles/compte.css';
   // lien reçu. Le message reste affiché, le formulaire se vide.
   brancher(
     form,
-    (donnees) =>
-      api('/api/inscription.php', 'POST', {
+    async (donnees) => {
+      const reponse = await api('/api/inscription.php', 'POST', {
         pseudo: champ(donnees, 'pseudo'),
         courriel: champ(donnees, 'courriel'),
         mot_de_passe: champ(donnees, 'mot_de_passe'),
         charte: donnees.get('charte') === 'on',
         site: champ(donnees, 'site'),
         depuis: Number(champ(donnees, 'depuis')),
-      }),
+      });
+      // Horodatage périmé : un nouveau repart de maintenant, et la saisie
+      // reste en place pour le renvoi (audit Sumi, n° 10).
+      if (reponse.raison === 'expire') horodater();
+      return reponse;
+    },
     () => {
       form.reset();
       horodater();

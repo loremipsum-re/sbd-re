@@ -62,9 +62,13 @@ const SUJETS = [
 const ENVOIS_MAX = 3;
 const FENETRE_SECONDES = 3600;
 
-/** Délai minimal entre l'affichage du formulaire et son envoi. */
+/**
+ * Délais entre l'affichage du formulaire et son envoi : 4 secondes au moins,
+ * 24 heures au plus. Une limite de plus de 20 heures satisfait d'office le
+ * critère 2.2.1 des WCAG (audit Sumi, n° 10).
+ */
 const DELAI_MINIMAL = 4;
-const DELAI_MAXIMAL = 7200;
+const DELAI_MAXIMAL = 86400;
 
 const LONGUEURS = [
     'nom'          => 100,
@@ -78,11 +82,17 @@ const LONGUEURS = [
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 
-/** Répond en JSON et s'arrête. Le message est TOUJOURS écrit par nous. */
-function repondre(int $code, string $message, bool $ok = false): never
+/**
+ * Répond en JSON et s'arrête. Le message est TOUJOURS écrit par nous.
+ * `$donnees` ajoute des clés que lit le script du formulaire, comme `raison`,
+ * sans jamais remplacer `ok` ni `message`.
+ *
+ * @param array<string, string> $donnees
+ */
+function repondre(int $code, string $message, bool $ok = false, array $donnees = []): never
 {
     http_response_code($code);
-    echo json_encode(['ok' => $ok, 'message' => $message], JSON_UNESCAPED_UNICODE);
+    echo json_encode(['ok' => $ok, 'message' => $message] + $donnees, JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -153,13 +163,25 @@ if (trim((string) ($_POST['site'] ?? '')) !== '') {
 
 /*
  * Un formulaire rempli en moins de quatre secondes n'a pas été lu. Au-delà de
- * deux heures, la page traînait dans un onglet et l'envoi est probablement
- * automatique.
+ * 24 heures, l'horodatage est périmé, comme celui d'un envoi rejoué.
+ *
+ * Deux refus distincts, et la saisie reste en place dans les deux cas (audit
+ * Sumi, n° 10). Un horodatage absent ou périmé porte `raison`, que le script
+ * du formulaire lit pour en poser un nouveau : sans cela, chaque renvoi
+ * repartait de l'ancien et échouait encore.
  */
 $affiche = (int) ($_POST['depuis'] ?? 0);
 $ecoule = time() - $affiche;
-if ($affiche <= 0 || $ecoule < DELAI_MINIMAL || $ecoule > DELAI_MAXIMAL) {
-    repondre(422, 'Formulaire expiré. Rechargez la page et réessayez.');
+if ($affiche <= 0 || $ecoule > DELAI_MAXIMAL) {
+    repondre(
+        422,
+        'La page est ouverte depuis plus de ' . intdiv(DELAI_MAXIMAL, 3600)
+            . "\u{00A0}heures. Renvoyez dans quelques secondes\u{00A0}: votre saisie est conservée.",
+        donnees: ['raison' => 'expire'],
+    );
+}
+if ($ecoule < DELAI_MINIMAL) {
+    repondre(422, "Envoi trop rapide. Patientez quelques secondes puis renvoyez\u{00A0}: votre saisie est conservée.");
 }
 
 // -----------------------------------------------------------------------------
