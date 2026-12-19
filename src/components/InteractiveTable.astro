@@ -796,6 +796,15 @@ const repliable = aFiltres && replier !== undefined;
       const entete = colonneTri === null ? undefined : colonnes.get(colonneTri);
       const visible = entete !== undefined && !estOrdreServi(entete.cellIndex, sensAscendant);
 
+      /*
+       * L'ordre affiché, quand il diffère de l'ordre servi, posé sur le bloc
+       * en `data-ordre` : une liste y accorde sa présentation. RankingTable
+       * fait dominer les Dots triés aux Dots, et tait les mouvements sur
+       * douze mois, calculés sur l'ordre servi.
+       */
+      if (visible && entete) bloc.dataset.ordre = entete.dataset.cle ?? String(entete.cellIndex);
+      else delete bloc.dataset.ordre;
+
       if (triActif) triActif.hidden = !visible;
       if (!visible || !entete) {
         if (annonceTri) annonceTri.textContent = '';

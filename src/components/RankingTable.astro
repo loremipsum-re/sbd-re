@@ -301,14 +301,24 @@ const RESUME_DOTS = terme('glossaire-dots')?.resume;
    * ne bouge. À 375 px, les dix lignes gagnent 84 px : « 519,0 Dots » est
    * plus large que « 807,5 kg », et la commune passe à la ligne avant sa date.
    */
-  .dots-dominants .dots {
+  /*
+   * Une liste triée aux Dots par le visiteur fait de même, `data-ordre` posé
+   * par InteractiveTable : le lien du Top 10 de l'accueil mène à
+   * /classement/?tri=dots, où le total dominait encore un ordre qu'il ne
+   * décidait pas (contre-vérification du 19 décembre 2026). La compétition
+   * affichée reste celle du meilleur total : des Dots venus d'ailleurs
+   * gardent leur pointillé, qui mène à la leur.
+   */
+  .dots-dominants .dots,
+  :global([data-ordre='dots']) .dots {
     grid-area: total;
     font-size: var(--step-2);
     line-height: 1;
     color: var(--text);
   }
 
-  .dots-dominants .total {
+  .dots-dominants .total,
+  :global([data-ordre='dots']) .total {
     grid-area: dots;
     font-size: var(--step-0);
     line-height: inherit;
@@ -328,17 +338,31 @@ const RESUME_DOTS = terme('glossaire-dots')?.resume;
 
   @media (min-width: 60rem) {
     .dots-dominants .dots,
-    .dots-dominants .total {
+    .dots-dominants .total,
+    :global([data-ordre='dots']) .dots,
+    :global([data-ordre='dots']) .total {
       grid-area: auto;
     }
 
-    .dots-dominants .dots {
+    .dots-dominants .dots,
+    :global([data-ordre='dots']) .dots {
       font-size: var(--step-3);
     }
 
-    .dots-dominants .total {
+    .dots-dominants .total,
+    :global([data-ordre='dots']) .total {
       font-size: var(--step-1);
     }
+  }
+
+  /*
+   * Le mouvement sur douze mois se compte sur l'ordre servi, le classement
+   * au total : à côté d'un rang dans un autre ordre, « ▼ 6 » se lisait
+   * comme six places perdues aux Dots. Il se tait tant que la liste est
+   * triée autrement (audit Sumi, n° 12, pour la page où mène le n° 13).
+   */
+  :global([data-ordre]) .evolution {
+    display: none;
   }
 
   .nouveau {
