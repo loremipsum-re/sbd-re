@@ -350,8 +350,29 @@ const etiquettesCommunes = placerEtiquettes(
       if (pxParUnite <= 0) return;
       const k = DEPART.w / vue.w;
       const taille = Math.max(22 / k, 11 / pxParUnite);
+      const ecart = rayonAnneau + 3.5 / pxParUnite;
       nomFocus.setAttribute('font-size', String(taille));
-      nomFocus.setAttribute('y', String(-(rayonAnneau + 3.5 / pxParUnite + 0.3 * taille)));
+      const s = focale ? salles[Number(focale.dataset.index)] : undefined;
+      if (!s) {
+        nomFocus.setAttribute('x', '0');
+        nomFocus.setAttribute('y', String(-(ecart + 0.3 * taille)));
+        return;
+      }
+      /*
+       * Le nom reste dans la vue : près d'un bord, il glisse de côté, et sous
+       * le haut de la vue, il passe sous l'anneau. Mesuré le 19 décembre 2026
+       * à 320 px, « Bodyhit » de Saint-Paul perdait sa première lettre au
+       * bord gauche de la carte.
+       */
+      const marge = 4 / pxParUnite;
+      const demi = nomFocus.getComputedTextLength() / 2 + marge;
+      const centre =
+        2 * demi >= vue.w
+          ? vue.x + vue.w / 2
+          : Math.min(vue.x + vue.w - demi, Math.max(vue.x + demi, s.x));
+      nomFocus.setAttribute('x', String(centre - s.x));
+      const dessus = s.y - ecart - 0.3 * taille - taille > vue.y + marge;
+      nomFocus.setAttribute('y', String(dessus ? -(ecart + 0.3 * taille) : ecart + taille));
     }
 
     /**
@@ -427,8 +448,10 @@ const etiquettesCommunes = placerEtiquettes(
     /** Zoome d'un facteur, en gardant fixe le point visé. */
     function zoomer(facteur: number, ancre?: { x: number; y: number }) {
       const a = ancre ?? { x: vue.x + vue.w / 2, y: vue.y + vue.h / 2 };
-      const w = vue.w / facteur;
-      const h = vue.h / facteur;
+      // Bornée d'abord : au zoom maximal, une largeur non bornée déplaçait la
+      // vue à chaque appui sans zoomer, et le point visé glissait.
+      const w = Math.min(DEPART.w, Math.max(DEPART.w / ZOOM_MAX, vue.w / facteur));
+      const h = w * (DEPART.h / DEPART.w);
       poser(a.x - ((a.x - vue.x) * w) / vue.w, a.y - ((a.y - vue.y) * h) / vue.h, w, h);
     }
 
@@ -547,6 +570,14 @@ const etiquettesCommunes = placerEtiquettes(
       if (f) {
         e.preventDefault();
         f();
+        // Un zoom ou un retour à l'île entière déplace la salle au focus :
+        // elle revient dans la vue, et la page défile jusqu'à son anneau.
+        // Les flèches, elles, déplacent la vue exprès.
+        const s = focale ? salles[Number(focale.dataset.index)] : undefined;
+        if (s && ['+', '=', '-', 'Home'].includes(e.key)) {
+          ramener(s);
+          montrerAnneau();
+        }
       }
     });
 
