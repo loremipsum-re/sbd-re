@@ -123,7 +123,9 @@ export function meilleurTotalParAthlete(
       continue;
     }
     courant.competitions.add(`${r.date}|${r.meetName}`);
-    if (r.totalKg > (courant.meilleurTotal.totalKg ?? 0)) courant.meilleurTotal = r;
+    // À total égal, la première fois compte : c'est elle qui départage.
+    const egal = r.totalKg === courant.meilleurTotal.totalKg && r.date < courant.meilleurTotal.date;
+    if (r.totalKg > (courant.meilleurTotal.totalKg ?? 0) || egal) courant.meilleurTotal = r;
     if ((r.dots ?? 0) > (courant.meilleurDots.dots ?? 0)) courant.meilleurDots = r;
   }
 
@@ -163,7 +165,13 @@ export function meilleurTotalParAthlete(
   }
 
   // Tri par défaut : le total brut. Les autres tris sont proposés côté client.
-  classement.sort((a, b) => b.totalKg - a.totalKg || a.name.localeCompare(b.name));
+  // EX AEQUO : le plus ancien d'abord, le plus récent en dernier, décision de
+  // l'auteur du 19 décembre 2026 ; le nom ne départage qu'un même jour. Le
+  // nom seul classait 241 athlètes sur 320 par l'alphabet. Le tri du
+  // navigateur est stable et part de cet ordre : il le garde.
+  classement.sort(
+    (a, b) => b.totalKg - a.totalKg || a.date.localeCompare(b.date) || a.name.localeCompare(b.name),
+  );
 
   if (avecEvolution) {
     const { rangs, actifs } = photoIlYaUnAn(source);
@@ -264,7 +272,7 @@ export interface RangsAthlete {
  * compétition réelle, puisque les catégories sont séparées le jour du plateau.
  *
  * LA PLACE AU TOTAL EST CELLE DE /classement/ : même fonction, même
- * population, même ordre, le meilleur total puis le nom. La fiche ne donnait
+ * population, même ordre, le meilleur total puis le plus ancien. La fiche ne donnait
  * que le rang aux Dots, sous l'intitulé « Rang général », et une athlète y
  * était 6e quand le classement la mettait 180e (audit Sumi du 18 décembre
  * 2026, n° 1).
