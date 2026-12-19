@@ -349,6 +349,13 @@ const RESUME_DOTS = terme('glossaire-dots')?.resume;
       font-size: var(--step-3);
     }
 
+    /* Le balisage d'une liste servie au total pose le total en tête de pile :
+       triée aux Dots, ceux-ci remontent, comme sur l'accueil. L'ordre lu par
+       un lecteur d'écran ne change pas. */
+    :global([data-ordre='dots']) .dots {
+      order: -1;
+    }
+
     .dots-dominants .total,
     :global([data-ordre='dots']) .total {
       font-size: var(--step-1);
@@ -356,11 +363,13 @@ const RESUME_DOTS = terme('glossaire-dots')?.resume;
   }
 
   /*
-   * Le mouvement sur douze mois se compte sur l'ordre servi, le classement
-   * au total : à côté d'un rang dans un autre ordre, « ▼ 6 » se lisait
-   * comme six places perdues aux Dots. Il se tait tant que la liste est
-   * triée autrement (audit Sumi, n° 12, pour la page où mène le n° 13).
+   * Le mouvement sur douze mois se compte sur le classement au total : à
+   * côté d'un rang dans un autre ordre, « ▼ 6 » se lisait comme six places
+   * perdues aux Dots. Il se tait dans le Top 10 aux Dots de l'accueil, et
+   * dans toute liste que le visiteur trie autrement que l'ordre servi
+   * (audit Sumi, n° 12).
    */
+  .dots-dominants .evolution,
   :global([data-ordre]) .evolution {
     display: none;
   }
