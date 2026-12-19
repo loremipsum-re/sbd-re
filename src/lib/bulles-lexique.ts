@@ -44,18 +44,22 @@
  *      de l'audit. Un clic ailleurs ou un focus parti ailleurs la lâchent.
  *
  *   6. UNE BULLE DU GLOSSAIRE À LA FOIS, ET LE DERNIER GESTE L'EMPORTE
- *      (contre-vérification du 19 décembre 2026). Le focus qui arrive
- *      ailleurs ferme la bulle survolée : elle couvrait « Calcul en
- *      images », posé juste dessous, sous le pointeur resté sur elle. Le
- *      pointeur qui arrive sur une pastille ferme celle qui a le focus : les
- *      deux bulles se superposaient. Un clic sur la bulle la ferme, sauf s'il
- *      sélectionne du texte : elle couvre l'élément suivant, que le pointeur
- *      ne pouvait plus atteindre sans faire le tour.
+ *      (contre-vérifications du 19 décembre 2026). Le focus qui arrive sur
+ *      une autre pastille, ou sur un élément que la bulle survolée couvre
+ *      (« Calcul en images », juste dessous sur /classement/), ferme cette
+ *      bulle ; ailleurs, il ne fait que lever la garde, et un Échap qui
+ *      ferme le chat ne ferme pas la bulle avec lui. Le pointeur qui arrive
+ *      sur une pastille fait céder celle qui a le focus (`data-cede`), qui
+ *      revient quand le pointeur quitte le glossaire. Un clic simple sur la
+ *      bulle la ferme une demi-seconde plus tard, sauf s'il sélectionne du
+ *      texte ou devient un double-clic : elle couvre l'élément suivant, que
+ *      le pointeur ne pouvait plus atteindre sans faire le tour.
  *
- * Quatre états, en attributs sur le terme, lus par tokens.css pour le
+ * Cinq états, en attributs sur le terme, lus par tokens.css pour le
  * lexique et par Infobulle.astro pour le glossaire :
  *   data-ouvert  épinglée par un toucher, un clic, Entrée ou Espace (lexique),
  *   data-survol  gardée tant que le pointeur reste dans le glossaire,
+ *   data-cede    cachée, focus gardé, tant qu'un autre survol a la main,
  *   data-ferme   refermée, et le reste tant que le pointeur ou le focus est là,
  *   data-mesure  affichée sans être vue, le temps d'en lire la taille (lexique).
  */
@@ -93,7 +97,7 @@ const hors = (bloc: HTMLElement, cible: EventTarget | null) =>
  */
 const visible = (terme: HTMLElement) => {
   const bulle = bulleDe(terme);
-  if (!bulle || terme.hasAttribute('data-ferme') || bulle.closest('details:not([open])')) return false;
+  if (!bulle || terme.matches('[data-ferme], [data-cede]') || bulle.closest('details:not([open])')) return false;
   const style = getComputedStyle(bulle);
   return style.display !== 'none' && style.visibility !== 'hidden';
 };
@@ -213,6 +217,7 @@ if (document.querySelector(TERMES)) {
     const terme = termeDe(e.target);
     if (!terme || !hors(terme, e.relatedTarget)) return;
     terme.removeAttribute('data-ferme');
+    terme.removeAttribute('data-cede');
     if (estLexique(terme)) {
       if (!terme.hasAttribute('data-ouvert')) placer(terme);
       return;
@@ -223,8 +228,8 @@ if (document.querySelector(TERMES)) {
     for (const autre of document.querySelectorAll<HTMLElement>('.glossaire .terme')) {
       if (autre === terme) continue;
       autre.removeAttribute('data-survol');
-      // Celle qui a le focus se ferme : une seule bulle à la fois (point 6).
-      if (autre.contains(document.activeElement)) fermer(autre);
+      // Celle qui a le focus cède la place, sans se fermer (point 6).
+      if (autre.contains(document.activeElement)) autre.setAttribute('data-cede', '');
     }
     terme.setAttribute('data-survol', '');
   });
@@ -248,20 +253,37 @@ if (document.querySelector(TERMES)) {
       for (const garde of glossaire.querySelectorAll<HTMLElement>('.terme[data-survol]')) {
         garde.removeAttribute('data-survol');
       }
+      // Et la pastille qui a le focus retrouve sa bulle.
+      for (const cede of glossaire.querySelectorAll<HTMLElement>('.terme[data-cede]')) {
+        cede.removeAttribute('data-cede');
+      }
     }
   });
 
   // Un focus arrivé de l'extérieur est un nouveau focus : comme un nouveau
   // survol, il lève la fermeture par Échap.
   document.addEventListener('focusin', (e) => {
-    // Le focus qui part ailleurs lâche la bulle gardée du glossaire, et
-    // ferme celle que le pointeur survole encore : elles couvriraient
-    // l'élément qui le reçoit, comme « Calcul en images », posé juste
-    // dessous sur /classement/ (WCAG 2.4.11, point 6).
+    // Le focus qui part ailleurs lâche la bulle gardée du glossaire. Celle
+    // que le pointeur survole encore se ferme si elle couvre l'élément qui
+    // reçoit le focus, comme « Calcul en images », posé juste dessous sur
+    // /classement/ (WCAG 2.4.11), ou si c'est une autre pastille (point 6).
+    const cible = e.target instanceof Element ? e.target : null;
     for (const autre of document.querySelectorAll<HTMLElement>('.glossaire .terme')) {
-      if (!hors(autre, e.target)) continue;
-      if (autre.matches(':hover')) fermer(autre);
-      else autre.removeAttribute('data-survol');
+      if (!hors(autre, e.target)) {
+        autre.removeAttribute('data-cede');
+        continue;
+      }
+      autre.removeAttribute('data-survol');
+      if (!autre.matches(':hover') || !cible) continue;
+      const bulle = bulleDe(autre)?.getBoundingClientRect();
+      const zone = cible.getBoundingClientRect();
+      const couvre =
+        bulle !== undefined &&
+        bulle.left < zone.right &&
+        bulle.right > zone.left &&
+        bulle.top < zone.bottom &&
+        bulle.bottom > zone.top;
+      if (couvre || cible.closest('.glossaire .terme')) fermer(autre);
     }
     const terme = termeDe(e.target);
     if (!terme) return;
@@ -293,12 +315,24 @@ if (document.querySelector(TERMES)) {
   // Espace produisent aussi, rouvre la bulle fermée par Échap. Un clic sur
   // la bulle elle-même la ferme, sauf s'il vient de sélectionner du texte :
   // le clic suivant atteint ce qu'elle couvrait (point 6).
+  //
+  // La fermeture attend une demi-seconde, le délai d'un double-clic sous
+  // Windows : fermée au premier clic, la bulle laissait le second tomber sur
+  // « Calcul en images » et l'ouvrir. Un second clic l'annule.
+  let fermeture: ReturnType<typeof setTimeout> | undefined;
   document.addEventListener('click', (e) => {
     const terme = termeDe(e.target);
     if (!terme || estLexique(terme)) return;
     const surBulle = e.target instanceof Element && e.target.closest('.bulle') !== null;
-    if (!surBulle) terme.removeAttribute('data-ferme');
-    else if (getSelection()?.isCollapsed !== false) fermer(terme);
+    clearTimeout(fermeture);
+    if (!surBulle) {
+      terme.removeAttribute('data-ferme');
+      return;
+    }
+    if (e.detail > 1) return;
+    fermeture = setTimeout(() => {
+      if (getSelection()?.isCollapsed !== false) fermer(terme);
+    }, 500);
   });
 
   // Toucher ou cliquer ailleurs referme la bulle épinglée, ou gardée : un
@@ -318,13 +352,23 @@ if (document.querySelector(TERMES)) {
       // l'écoutent plus près du focus : un Échap ne ferme qu'une chose.
       if (e.defaultPrevented) return;
       // La touche est prise : le chat ou la carte des nouveautés ne se
-      // ferment pas du même appui (lib/couches.ts, echapLibre). Une sorte à
-      // la fois : la bulle du lexique d'abord, celle du glossaire à l'appui
-      // suivant. Un seul appui fermait les deux, posées à deux endroits.
-      const ouvertes = (selecteur: string) =>
-        [...document.querySelectorAll<HTMLElement>(selecteur)].filter(visible);
-      const lexique = ouvertes('.lexique');
-      const aFermer = lexique.length > 0 ? lexique : ouvertes('.glossaire .terme');
+      // ferment pas du même appui (lib/couches.ts, echapLibre).
+      //
+      // UNE SORTE À LA FOIS, LA PLUS PROCHE D'ABORD. Un seul appui fermait
+      // une bulle du lexique et une du glossaire, posées à deux endroits.
+      // Viennent d'abord celles qui ont le focus ou le pointeur, puis celles
+      // qui sont à l'écran : fermer d'abord une bulle hors de l'écran laissait
+      // la touche sans effet visible. Entre deux sortes, le lexique passe
+      // avant le glossaire.
+      const ouvertes = [...document.querySelectorAll<HTMLElement>(TERMES)].filter(visible);
+      const proches = ouvertes.filter((t) => t.contains(document.activeElement) || t.matches(':hover'));
+      const aLEcran = ouvertes.filter((t) => {
+        const r = bulleDe(t)!.getBoundingClientRect();
+        return r.bottom > 0 && r.top < innerHeight;
+      });
+      const groupe = proches.length > 0 ? proches : aLEcran.length > 0 ? aLEcran : ouvertes;
+      const lexique = groupe.filter(estLexique);
+      const aFermer = lexique.length > 0 ? lexique : groupe;
       for (const terme of aFermer) fermer(terme);
       if (aFermer.length > 0) e.preventDefault();
       return;

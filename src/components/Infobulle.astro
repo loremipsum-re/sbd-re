@@ -164,8 +164,10 @@ const { terme } = Astro.props;
   }
 
   /* Échap l'emporte sur le survol, le focus et la garde : même spécificité,
-     écrite après. */
-  .terme[data-ferme] .bulle {
+     écrite après. Une pastille qui cède sa place à un survol se cache de
+     même, le temps de ce survol. */
+  .terme[data-ferme] .bulle,
+  .terme[data-cede] .bulle {
     visibility: hidden;
     opacity: 0;
     pointer-events: none;

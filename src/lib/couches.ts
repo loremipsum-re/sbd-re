@@ -112,7 +112,7 @@ export const echapLibre = (evenement: KeyboardEvent) => {
   // `visibility`. Fermée par Échap ou dans un bloc replié, elle compte pour
   // close, même pendant son fondu.
   for (const bulle of document.querySelectorAll<HTMLElement>('.lexique-bulle, .glossaire .bulle')) {
-    if (bulle.closest('[data-ferme], details:not([open])')) continue;
+    if (bulle.closest('[data-ferme], [data-cede], details:not([open])')) continue;
     const style = getComputedStyle(bulle);
     if (style.display !== 'none' && style.visibility !== 'hidden') return false;
   }
