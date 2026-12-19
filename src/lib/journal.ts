@@ -49,6 +49,14 @@ export const LIBELLES_NATURE: Record<NatureEntree, string> = {
 
 export const JOURNAL: readonly EntreeJournal[] = [
   {
+    date: '2026-12-19',
+    nature: 'correction',
+    version: '1.21.2',
+    titre: 'Le clavier ne se perd plus sous les fenêtres',
+    texte:
+      "Au clavier, l'élément actif reste visible au-dessus de la bannière de mesure d'audience, de la carte des nouveautés, du chat et du choix du mouvement des records. Une seule de ces fenêtres s'affiche à la fois, et Échap en ferme une seule. Sur téléphone, le chat ouvert pose un voile sur la page. Les survols jaunes restent lisibles en thème clair, et l'en-tête d'une tablette ne se chevauche plus.",
+  },
+  {
     date: '2026-11-14',
     nature: 'fonction',
     version: '1.21.0',

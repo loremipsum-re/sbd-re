@@ -21,6 +21,7 @@ par GitHub Actions.
 - [docs/comptes.md](docs/comptes.md) : le plan de travail des comptes, profils et chat, arrêté le 6 novembre 2026. Modèle de données, règles d'accès, parcours, phases pas à pas. Il remplace une partie de communaute.md.
 - [docs/forum.md](docs/forum.md) : le plan du forum, du fil, des notifications et du chat revu, préparé le 7 novembre 2026. Catégories proposées et questions ouvertes, rien de construit.
 - [docs/architecture.md](docs/architecture.md) : la forme d'ensemble du système, ses points fragiles classés, et les signaux qui imposeront de la revoir.
+- [docs/audit-sumi.md](docs/audit-sumi.md) : l'audit de design Sumi du 18 décembre 2026, 68/100. Feuille de route numérotée de 1 à 60, trois décisions à reconsidérer, motifs systémiques. Un commit qui corrige un constat cite son numéro.
 
 ## Attentes de travail
 
@@ -106,7 +107,9 @@ redirigent, via une table générée dans `astro.config.mjs`.
 
 **La navigation se déclare dans `src/lib/navigation.ts`, source unique**,
 choix de l'auteur du 27 octobre 2026. Dès 48rem, la barre porte Classement,
-Records et Catégories (champ `barre`), puis le bouton Menu. Le panneau range
+Records et Catégories (champ `barre`), puis le bouton Menu. De 48 à 54rem,
+les onglets perdent leur icône pour laisser la place à « Connexion », mesuré
+le 18 décembre 2026. Le panneau range
 les rubriques en trois familles, Classements, Outils et Le site, sur deux
 colonnes dès 22,5rem. `/exterieur/` s'y appelle « Hors de l'île ». Saisons et
 Communes suivent Compétitions dans Classements, choix de l'auteur du
@@ -304,12 +307,37 @@ de `tokens.css` l'applique. Un composant qui redéclare `font` écrit
 **Ordre d'empilement** : bannière de consentement et infobulle du glossaire 20,
 lien d'évitement, panneau du menu et panneau du compte 10, voile du menu 9,
 carte « Nouveau sur sbd.re » 8, fenêtre du chat 7, en-tête 6, bulles du
-lexique 5, boutons flottants et choix du mouvement des records 4. Les trois boutons flottants, du bas vers le
+lexique et voile du chat sur téléphone 5, boutons flottants et choix du mouvement des records 4. Les trois boutons flottants, du bas vers le
 haut « Chat », « Proposer » et retour en haut, sont réglés ensemble dans
 `BaseLayout.astro` : quand ils empiètent sur la colonne du contenu, ils se
 retirent à la descente et reviennent à la remontée. « Chat » et « Proposer »
 paraissent dès le haut de page, demande de l'auteur du 9 novembre ; tous
-trois s'effacent chat ouvert.
+trois s'effacent chat ouvert, et tant que la bannière de consentement, qui
+les recouvre, est affichée ; le retour en haut, sous la carte des nouveautés
+sur téléphone.
+
+**Une couche fixe ne cache jamais le focus** (WCAG 2.4.11, audit Sumi du
+18 décembre 2026). La bannière et la carte « Nouveau sur sbd.re » sont
+rendues juste après le lien d'évitement, et `reserverEnBas()` de
+`lib/couches.ts` réserve leur hauteur, au défilement (`scroll-padding-bottom`)
+et en fin de page (rembourrage de `body`), tant qu'elles sont visibles.
+Une couche qui paraît sur l'élément qui a le focus clavier le fait remonter
+au-dessus d'elle. Effacée pour une autre, elle porte `data-retour` et
+garde sa place en fin de page, pour que la lecture ne saute pas ; une place
+se rend avec 300 ms de retard, et un lecteur arrivé en bas y reste. La
+commande collée de `/records/` porte `scroll-padding-top` à la hauteur de
+l'en-tête plus la sienne. Sous 40rem, le chat ouvert rend main, footer et le
+lien d'évitement inertes, sous un voile ; l'en-tête reste utilisable.
+**Une couche à la fois** : ouvrir un menu de l'en-tête ferme le chat ; la
+bannière s'efface, sans choix enregistré, tant que le chat ou un menu est
+ouvert ; la carte, tant que la bannière, le chat ou un menu est là ; sur
+téléphone, le retour en haut s'efface sous la carte. Une nouvelle couche
+fixe entre dans ce contrat, et se remesure au vrai clavier à 320 et 375 px,
+bannière affichée ou non. **Un Échap ne ferme qu'une chose** : la carte et
+le chat ne se ferment depuis la page que si `echapLibre()` le permet ;
+toute commande qui prend Échap (menus de l'en-tête, fenêtre du chat, bulle
+du lexique, panneau des filtres) appelle `preventDefault`, et un `<dialog>`
+ouvert la garde pour lui.
 
 **L'en-tête d'un membre connecté** porte, avec la cloche, le menu du compte
 (`lib/entete-compte.ts`) : espace, profil, notifications, réglages, avatar,

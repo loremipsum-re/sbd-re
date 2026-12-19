@@ -225,8 +225,12 @@ if (document.querySelector('.lexique')) {
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      // La touche est prise : le chat ou la carte des nouveautés ne se
+      // ferment pas du même appui (lib/couches.ts, echapLibre).
       for (const terme of document.querySelectorAll<HTMLElement>('.lexique')) {
-        if (visible(terme)) fermer(terme);
+        if (!visible(terme)) continue;
+        fermer(terme);
+        e.preventDefault();
       }
       return;
     }

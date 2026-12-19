@@ -52,6 +52,8 @@ const salons = [
   <span class="point-chat" data-point-chat hidden><span class="sr-only">, nouveaux messages</span></span>
 </button>
 
+<div class="voile-chat" data-voile-chat hidden></div>
+
 <section class="chat-flottant" id="chat-flottant" aria-labelledby="titre-chat" hidden>
   <div class="entete-chat">
     <h2 id="titre-chat" tabindex="-1">Le chat</h2>
@@ -90,6 +92,7 @@ const salons = [
   import { afficher, api } from '../lib/api-compte';
   import { brancherBarresSmileys, messageEnNoeuds } from '../lib/barre-smileys';
   import { brancherSuggestionsPseudo } from '../lib/suggestions-pseudo';
+  import { echapLibre } from '../lib/couches';
 
   // « @ » propose des pseudos dans le chat et, la fenêtre étant sur toutes
   // les pages, dans les champs du forum aussi.
@@ -167,6 +170,25 @@ const salons = [
   let ouverte = false;
   /** La commande qui a ouvert le chat : le focus y revient à la fermeture. */
   let origine: HTMLElement | null = null;
+
+  /*
+   * Sous 40rem, la fenêtre couvre 90 % de l'écran : le contenu de la page
+   * devient inerte tant qu'elle est ouverte, sans quoi le focus passait
+   * dessous (WCAG 2.4.11), et un voile le dit à l'œil, comme celui du menu.
+   * Toucher le voile ferme le chat. L'en-tête, visible au-dessus, reste
+   * utilisable. Au-delà de 40rem, la carte de 24rem reste non modale, et
+   * Échap la ferme depuis la page. Audit Sumi du 18 décembre 2026, n° 5.
+   */
+  const voile = document.querySelector<HTMLElement>('[data-voile-chat]')!;
+  const etroit = matchMedia('(max-width: 39.999rem)');
+  const isoler = () => {
+    const modal = ouverte && etroit.matches;
+    voile.hidden = !modal;
+    for (const zone of document.querySelectorAll<HTMLElement>('body > a.evitement, body > main, body > footer')) {
+      zone.inert = modal;
+    }
+  };
+  etroit.addEventListener('change', isoler);
   let salon = 'general';
   let dernier = 0;
   let intervalle = 15;
@@ -283,6 +305,7 @@ const salons = [
     origine = actif instanceof HTMLElement && actif !== document.body && !fenetre.contains(actif) ? actif : null;
     fenetre.hidden = false;
     lanceur.hidden = true;
+    isoler();
     retenirVu(dernierAilleurs);
     for (const b of declencheurs()) b.setAttribute('aria-expanded', 'true');
     retenir(true);
@@ -291,17 +314,30 @@ const salons = [
     void lire();
   };
 
-  const fermer = () => {
+  /** `rendreFocus` faux quand Échap vient de la page : le focus y reste. */
+  const fermer = (rendreFocus = true) => {
     ouverte = false;
     clearTimeout(minuterie);
     fenetre.hidden = true;
     lanceur.hidden = false;
+    isoler();
     for (const b of declencheurs()) b.setAttribute('aria-expanded', 'false');
     retenir(false);
     // Le focus d'abord : les boutons flottants restent visibles tant que l'un
     // d'eux l'a (BaseLayout). Il revient à la commande qui a ouvert le chat,
     // « Ouvrir le chat » de /communaute/ par exemple, sinon au bouton du coin.
-    (origine?.isConnected && !origine.closest('[hidden]') && origine !== lanceur ? origine : lanceur).focus();
+    if (rendreFocus) {
+      // La bannière de consentement, effacée pendant le chat, revient tant
+      // que rien n'est choisi ; BaseLayout masque alors le bouton du coin,
+      // qu'elle recouvre. Elle est donc affichée tout de suite, et le focus
+      // va à son titre plutôt qu'à un bouton masqué.
+      const banniere = document.querySelector<HTMLElement>('[data-banniere-consentement]');
+      const titreBanniere = banniere?.querySelector<HTMLElement>('h2');
+      const revient = banniere !== null && titreBanniere != null && banniere.hasAttribute('data-retour');
+      if (revient) banniere.hidden = false;
+      const repli = revient ? titreBanniere : lanceur;
+      (origine?.isConnected && !origine.closest('[hidden]') && origine !== lanceur ? origine : repli).focus();
+    }
     origine = null;
     document.dispatchEvent(new CustomEvent('sbd:chat', { detail: { ouverte } }));
   };
@@ -309,9 +345,26 @@ const salons = [
   document.addEventListener('click', (evenement) => {
     if ((evenement.target as Element).closest('[data-ouvrir-chat]')) ouvrir(true);
   });
-  fenetre.querySelector('[data-fermer-chat]')!.addEventListener('click', fermer);
+  fenetre.querySelector('[data-fermer-chat]')!.addEventListener('click', () => fermer());
+  voile.addEventListener('click', () => fermer());
   fenetre.addEventListener('keydown', (evenement) => {
-    if (evenement.key === 'Escape') fermer();
+    if (evenement.key !== 'Escape') return;
+    fermer();
+    // La touche est prise : la carte des nouveautés, qui reparaît à la
+    // fermeture du chat, ne se ferme pas du même appui.
+    evenement.preventDefault();
+  });
+  // Un menu de l'en-tête qui s'ouvre ferme le chat : son panneau passerait
+  // sous la fenêtre (en-tête 6, chat 7), le focus caché. Une couche à la fois.
+  for (const menu of document.querySelectorAll<HTMLDetailsElement>('header details')) {
+    menu.addEventListener('toggle', () => {
+      if (menu.open && ouverte) fermer(false);
+    });
+  }
+  // Depuis la page aussi, si la touche est libre (lib/couches.ts), et sans
+  // déplacer le focus : on garde sa place dans la page.
+  document.addEventListener('keydown', (evenement) => {
+    if (ouverte && !fenetre.contains(evenement.target as Node) && echapLibre(evenement)) fermer(false);
   });
 
   const choisirSalon = (bouton: HTMLButtonElement) => {
@@ -393,9 +446,13 @@ const salons = [
     cursor: pointer;
   }
 
+  /* --accent et --accent-fill valent le même jaune en sombre : changer le
+     filet seul ne montrait aucun survol. L'aplat change de ton, comme
+     ailleurs : plus clair en sombre, plus foncé en clair. */
   .lanceur-chat:hover,
   .lanceur-chat:focus-visible {
-    border-color: var(--accent);
+    border-color: var(--accent-fill-hover);
+    background: var(--accent-fill-hover);
   }
 
   .lanceur-chat[hidden] {
@@ -424,6 +481,23 @@ const salons = [
     width: 1.25rem;
     height: 1.25rem;
     flex-shrink: 0;
+  }
+
+  /* --- Le voile, sur téléphone ------------------------------------------ */
+
+  /* Celui du menu : le contenu sous la fenêtre est inerte, le voile le dit.
+     Sous l'en-tête (6), qui reste utilisable, et sous la fenêtre (7). Le
+     script ne l'affiche que sous 40rem ; il ne se voit, et ne se touche,
+     que sur un écran plus haut que la fenêtre, vers 700 px. */
+  .voile-chat {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    background: color-mix(in srgb, #000 55%, transparent);
+  }
+
+  .voile-chat[hidden] {
+    display: none;
   }
 
   /* --- La fenêtre ------------------------------------------------------- */
