@@ -187,6 +187,12 @@ function fermer(terme: HTMLElement) {
   terme.removeAttribute('data-ouvert');
   terme.removeAttribute('data-survol');
   terme.setAttribute('data-ferme', '');
+  // Une pastille qui cédait sa place à celle-ci la reprend.
+  if (terme.matches('.glossaire .terme')) {
+    for (const autre of document.querySelectorAll<HTMLElement>('.glossaire .terme[data-cede]')) {
+      autre.removeAttribute('data-cede');
+    }
+  }
 }
 
 function ouvrir(terme: HTMLElement) {
@@ -268,11 +274,14 @@ if (document.querySelector(TERMES)) {
     // reçoit le focus, comme « Calcul en images », posé juste dessous sur
     // /classement/ (WCAG 2.4.11), ou si c'est une autre pastille (point 6).
     const cible = e.target instanceof Element ? e.target : null;
+    // Le focus sorti des pastilles, aucune n'a plus de raison de céder.
+    const versPastille = cible?.closest('.glossaire .terme') != null;
     for (const autre of document.querySelectorAll<HTMLElement>('.glossaire .terme')) {
       if (!hors(autre, e.target)) {
         autre.removeAttribute('data-cede');
         continue;
       }
+      if (!versPastille) autre.removeAttribute('data-cede');
       autre.removeAttribute('data-survol');
       if (!autre.matches(':hover') || !cible) continue;
       const bulle = bulleDe(autre)?.getBoundingClientRect();
@@ -369,9 +378,12 @@ if (document.querySelector(TERMES)) {
       // la touche sans effet visible. Entre deux sortes, le lexique passe
       // avant le glossaire.
       const ouvertes = [...document.querySelectorAll<HTMLElement>(TERMES)].filter(visible);
+      // Sous l'en-tête collante, une bulle est cachée : le plafond est la
+      // hauteur qu'il réserve, commande des records comprise.
+      const plafond = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
       const aLEcran = ouvertes.filter((t) => {
         const r = bulleDe(t)!.getBoundingClientRect();
-        return r.bottom > 0 && r.top < innerHeight;
+        return r.bottom > plafond && r.top < innerHeight;
       });
       // Une bulle épinglée garde le focus même défilée hors de l'écran : les
       // bulles proches se cherchent donc parmi celles qu'on voit.
