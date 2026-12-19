@@ -136,7 +136,7 @@ function erreurMotDePasse(string $motDePasse): string
         return 'Choisissez un mot de passe de ' . MOT_DE_PASSE_MIN . ' caractères au moins.';
     }
     if (strlen($motDePasse) > MOT_DE_PASSE_MAX_OCTETS) {
-        return 'Ce mot de passe est trop long : ' . MOT_DE_PASSE_MAX_OCTETS . ' octets au plus.';
+        return "Ce mot de passe est trop long\u{00A0}: " . MOT_DE_PASSE_MAX_OCTETS . "\u{00A0}octets au plus.";
     }
 
     return '';

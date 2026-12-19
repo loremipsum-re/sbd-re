@@ -113,7 +113,7 @@ if (array_key_exists('salle', $recu)) {
 if (array_key_exists('instagram', $recu)) {
     $nom = is_string($recu['instagram']) ? normaliserInstagram($recu['instagram']) : '';
     if ($nom !== '' && !instagramValide($nom)) {
-        refuser(422, 'Nom Instagram : lettres sans accent, chiffres, point ou tiret bas, 30 caractères au plus.');
+        refuser(422, "Nom Instagram\u{00A0}: lettres sans accent, chiffres, point ou tiret bas, 30\u{00A0}caractères au plus.");
     }
 
     $actuel = ligne('SELECT instagram, date_instagram FROM membre WHERE id = :id', ['id' => $membre['id']]);
@@ -147,7 +147,7 @@ if (array_key_exists('pseudo', $recu)) {
 
     if ($nouveau !== (string) $actuel['pseudo']) {
         if (!pseudoValide($nouveau)) {
-            refuser(422, 'Pseudo de 3 à 30 caractères : lettres sans accent, chiffres, point ou tiret bas.');
+            refuser(422, "Pseudo de 3 à 30\u{00A0}caractères\u{00A0}: lettres sans accent, chiffres, point ou tiret bas.");
         }
         $prochain = prochainChangement($actuel['date_pseudo'] ?? null, DELAI_PSEUDO_MOIS, time());
         if ($prochain > 0) {
