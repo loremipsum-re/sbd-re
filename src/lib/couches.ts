@@ -36,7 +36,7 @@ const mesures = new Map<HTMLElement, number>();
  * bas de page, la lecture remontait de 245 px puis la carte couvrait le pied.
  */
 let retrait: ReturnType<typeof setTimeout> | undefined;
-const placer = (voulu: string) => {
+const placer = (voulu: string, suivre: boolean) => {
   clearTimeout(retrait);
   const actuel = parseFloat(document.body.style.paddingBottom) || 0;
   if ((parseFloat(voulu) || 0) >= actuel) {
@@ -45,7 +45,8 @@ const placer = (voulu: string) => {
     const page = document.documentElement;
     const enBas = scrollY > 0 && scrollY + innerHeight >= page.scrollHeight - 1;
     document.body.style.paddingBottom = voulu;
-    if (enBas) scrollTo({ top: page.scrollHeight, behavior: 'instant' });
+    // Seulement pour une couche affichée, jamais pour une place gardée.
+    if (enBas && suivre) scrollTo({ top: page.scrollHeight, behavior: 'instant' });
   } else retrait = setTimeout(() => (document.body.style.paddingBottom = voulu), 300);
 };
 
@@ -66,7 +67,7 @@ const ajuster = () => {
   }
   const px = (n: number) => (n > 0 ? `${Math.ceil(n)}px` : '');
   document.documentElement.style.scrollPaddingBottom = px(reserve);
-  placer(px(Math.max(reserve, garde)));
+  placer(px(Math.max(reserve, garde)), reserve >= garde);
 
   const actif = document.activeElement;
   if (reserve === 0 || !(actif instanceof HTMLElement) || actif === document.body) return;

@@ -89,6 +89,8 @@ const annonces = JOURNAL.filter((e) => e.nature === 'fonction' && e.version).sli
     if (lignes.length > 0) {
       for (const li of lignes) li.hidden = false;
       let fermee = false;
+      // Vrai quand elle attend un écran plus grand : elle ne garde pas sa place.
+      let attend = false;
       const banniere = document.querySelector<HTMLElement>('[data-banniere-consentement]');
       const chat = document.querySelector<HTMLElement>('#chat-flottant');
       const menus = document.querySelectorAll<HTMLDetailsElement>('header details');
@@ -97,16 +99,19 @@ const annonces = JOURNAL.filter((e) => e.nature === 'fonction' && e.version).sli
         // un menu de l'en-tête, dont elle recouvrait le panneau.
         const menuOuvert = [...menus].some((menu) => menu.open);
         const autre = menuOuvert || (banniere !== null && !banniere.hidden) || (chat !== null && !chat.hidden);
-        // Effacée pour une autre couche, elle reviendra : lib/couches.ts lui
-        // garde sa place. Pas quand elle attend un écran plus grand.
-        carte.toggleAttribute('data-retour', !fermee && autre);
         carte.hidden = fermee || autre;
         // Sur un écran très court (320 × 568), elle en couvrirait plus de la
         // moitié et le focus passerait dessous quoi qu'on réserve : elle attend
         // un écran plus grand, ou la page des mises à jour. Non marquée vue.
         // Sauf si elle a le focus : il tomberait sur body.
         const focus = carte.contains(document.activeElement);
-        if (!carte.hidden && !focus && carte.offsetHeight > innerHeight / 2) carte.hidden = true;
+        if (!carte.hidden) {
+          attend = !focus && carte.offsetHeight > innerHeight / 2;
+          if (attend) carte.hidden = true;
+        }
+        // Effacée pour une autre couche, elle reviendra : lib/couches.ts lui
+        // garde sa place. Pas quand elle attend un écran plus grand.
+        carte.toggleAttribute('data-retour', !fermee && autre && !attend);
       };
       const fermer = () => {
         fermee = true;
