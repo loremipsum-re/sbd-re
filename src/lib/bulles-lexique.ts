@@ -326,7 +326,15 @@ if (document.querySelector(TERMES)) {
     const surBulle = e.target instanceof Element && e.target.closest('.bulle') !== null;
     clearTimeout(fermeture);
     if (!surBulle) {
+      // Un clic, Entrée ou Espace sur la pastille est le dernier geste : sa
+      // bulle reparaît, et celle que le pointeur survole lui cède la place.
       terme.removeAttribute('data-ferme');
+      terme.removeAttribute('data-cede');
+      for (const autre of document.querySelectorAll<HTMLElement>('.glossaire .terme')) {
+        if (autre === terme) continue;
+        autre.removeAttribute('data-survol');
+        if (autre.matches(':hover')) autre.setAttribute('data-cede', '');
+      }
       return;
     }
     if (e.detail > 1) return;
@@ -361,11 +369,13 @@ if (document.querySelector(TERMES)) {
       // la touche sans effet visible. Entre deux sortes, le lexique passe
       // avant le glossaire.
       const ouvertes = [...document.querySelectorAll<HTMLElement>(TERMES)].filter(visible);
-      const proches = ouvertes.filter((t) => t.contains(document.activeElement) || t.matches(':hover'));
       const aLEcran = ouvertes.filter((t) => {
         const r = bulleDe(t)!.getBoundingClientRect();
         return r.bottom > 0 && r.top < innerHeight;
       });
+      // Une bulle épinglée garde le focus même défilée hors de l'écran : les
+      // bulles proches se cherchent donc parmi celles qu'on voit.
+      const proches = aLEcran.filter((t) => t.contains(document.activeElement) || t.matches(':hover'));
       const groupe = proches.length > 0 ? proches : aLEcran.length > 0 ? aLEcran : ouvertes;
       const lexique = groupe.filter(estLexique);
       const aFermer = lexique.length > 0 ? lexique : groupe;
