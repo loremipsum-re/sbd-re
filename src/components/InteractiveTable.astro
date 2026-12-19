@@ -776,6 +776,13 @@ const repliable = aFiltres && replier !== undefined;
           const lien = document.createElement('a');
           lien.href = '#fiches-hors-classement';
           lien.textContent = fin;
+          // Sans entrée d'historique : Retour laissait l'adresse en désaccord
+          // avec la recherche affichée.
+          lien.addEventListener('click', (e) => {
+            e.preventDefault();
+            horsClassement.scrollIntoView();
+            horsClassement.focus({ preventScroll: true });
+          });
           compte.replaceChildren(`${texteCompte}, `, lien);
         }
       }
