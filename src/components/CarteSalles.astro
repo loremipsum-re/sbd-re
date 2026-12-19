@@ -353,7 +353,11 @@ const etiquettesCommunes = placerEtiquettes(
       const ecart = rayonAnneau + 3.5 / pxParUnite;
       nomFocus.setAttribute('font-size', String(taille));
       const s = focale ? salles[Number(focale.dataset.index)] : undefined;
-      if (!s) {
+      // Une salle sortie de la vue (flèches, molette) emporte son nom : borné,
+      // il restait au bord de la carte, près du point d'une autre salle.
+      const dansLaVue =
+        s !== undefined && s.x >= vue.x && s.x <= vue.x + vue.w && s.y >= vue.y && s.y <= vue.y + vue.h;
+      if (!s || !dansLaVue) {
         nomFocus.setAttribute('x', '0');
         nomFocus.setAttribute('y', String(-(ecart + 0.3 * taille)));
         return;
@@ -373,6 +377,21 @@ const etiquettesCommunes = placerEtiquettes(
       nomFocus.setAttribute('x', String(centre - s.x));
       const dessus = s.y - ecart - 0.3 * taille - taille > vue.y + marge;
       nomFocus.setAttribute('y', String(dessus ? -(ecart + 0.3 * taille) : ecart + taille));
+
+      // Les boutons de zoom, posés sur la carte dès 24rem, ne couvrent pas le
+      // nom : il passe de l'autre côté de l'anneau, puis glisse à gauche.
+      if (getComputedStyle(commandes).position !== 'absolute') return;
+      const boutons = commandes.getBoundingClientRect();
+      const chevauche = () => {
+        const n = nomFocus.getBoundingClientRect();
+        return n.right > boutons.left - 4 && n.left < boutons.right && n.bottom > boutons.top && n.top < boutons.bottom;
+      };
+      if (!chevauche()) return;
+      nomFocus.setAttribute('y', String(dessus ? ecart + taille : -(ecart + 0.3 * taille)));
+      if (!chevauche()) return;
+      nomFocus.setAttribute('y', String(dessus ? -(ecart + 0.3 * taille) : ecart + taille));
+      const depasse = nomFocus.getBoundingClientRect().right - (boutons.left - 4);
+      nomFocus.setAttribute('x', String(centre - s.x - depasse / pxParUnite));
     }
 
     /**
