@@ -155,11 +155,17 @@ const id = (nom: string) => `${prefixe}-${nom}`;
         etat.scrollIntoView({ block: 'nearest' });
         return;
       }
-      // Sur la page, il remonte au-dessus des couches du bas, la bannière
-      // comprise, sans sortir de l'écran le champ qui a le focus.
-      const racine = getComputedStyle(document.documentElement);
-      const bas = innerHeight - (parseFloat(racine.scrollPaddingBottom) || 0);
-      const haut = parseFloat(racine.scrollPaddingTop) || 0;
+      // Sur la page, il remonte au-dessus de la bannière ou de la carte des
+      // nouveautés quand l'une le couvre, sans sortir de l'écran le champ qui
+      // a le focus. Rangée dans un coin sur ordinateur, elle ne le couvre pas.
+      const message = etat.getBoundingClientRect();
+      let bas = innerHeight;
+      for (const couche of document.querySelectorAll<HTMLElement>('[data-banniere-consentement], [data-nouveautes]')) {
+        if (couche.hidden) continue;
+        const r = couche.getBoundingClientRect();
+        if (r.left < message.right && r.right > message.left) bas = Math.min(bas, r.top);
+      }
+      const haut = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
       const actif = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       const limite = actif && actif !== document.body ? actif.getBoundingClientRect().top - haut - 8 : Infinity;
       const manque = Math.min(etat.getBoundingClientRect().bottom - bas, limite);
