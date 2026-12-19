@@ -169,7 +169,7 @@ const id = (nom: string) => `${prefixe}-${nom}`;
       const actif = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       const limite = actif && actif !== document.body ? actif.getBoundingClientRect().top - haut - 8 : Infinity;
       const manque = Math.min(etat.getBoundingClientRect().bottom - bas, limite);
-      if (manque > 0) scrollBy({ top: manque, behavior: 'instant' });
+      if (manque > 0) scrollBy({ top: Math.ceil(manque), behavior: 'instant' });
     };
 
     form.addEventListener('submit', async (evenement) => {
