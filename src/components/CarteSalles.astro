@@ -355,11 +355,19 @@ const etiquettesCommunes = placerEtiquettes(
       const s = focale ? salles[Number(focale.dataset.index)] : undefined;
       // Une salle sortie de la vue (flèches, molette) emporte son nom : borné,
       // il restait au bord de la carte, près du point d'une autre salle.
+      // Le nom ne paraît que si l'anneau entier est dans la vue : à mi-sortie,
+      // un morceau du nom restait au bord.
       const dansLaVue =
-        s !== undefined && s.x >= vue.x && s.x <= vue.x + vue.w && s.y >= vue.y && s.y <= vue.y + vue.h;
+        s !== undefined &&
+        s.x - rayonAnneau >= vue.x &&
+        s.x + rayonAnneau <= vue.x + vue.w &&
+        s.y - rayonAnneau >= vue.y &&
+        s.y + rayonAnneau <= vue.y + vue.h;
+      nomFocus.toggleAttribute('visibility', false);
       if (!s || !dansLaVue) {
         nomFocus.setAttribute('x', '0');
         nomFocus.setAttribute('y', String(-(ecart + 0.3 * taille)));
+        if (s) nomFocus.setAttribute('visibility', 'hidden');
         return;
       }
       /*
@@ -387,9 +395,13 @@ const etiquettesCommunes = placerEtiquettes(
         return n.right > boutons.left - 4 && n.left < boutons.right && n.bottom > boutons.top && n.top < boutons.bottom;
       };
       if (!chevauche()) return;
-      nomFocus.setAttribute('y', String(dessus ? ecart + taille : -(ecart + 0.3 * taille)));
-      if (!chevauche()) return;
-      nomFocus.setAttribute('y', String(dessus ? -(ecart + 0.3 * taille) : ecart + taille));
+      // Dessous seulement s'il y a la place : posé dessous, c'est que le haut
+      // manquait, et le basculer le sortait de la carte.
+      if (dessus && s.y + ecart + taille <= vue.y + vue.h - marge) {
+        nomFocus.setAttribute('y', String(ecart + taille));
+        if (!chevauche()) return;
+        nomFocus.setAttribute('y', String(-(ecart + 0.3 * taille)));
+      }
       const depasse = nomFocus.getBoundingClientRect().right - (boutons.left - 4);
       nomFocus.setAttribute('x', String(centre - s.x - depasse / pxParUnite));
     }
