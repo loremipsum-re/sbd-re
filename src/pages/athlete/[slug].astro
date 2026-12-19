@@ -921,6 +921,19 @@ const description =
     background: var(--surface);
   }
 
+  /*
+   * Sous 22,5rem, le cadre resserre son blanc. Sur deux colonnes, le mot
+   * « Compétitions » mesure 111 px, autant que sa case à 320 px : à 316 px,
+   * largeur d'un écran zoomé à 400 % avec une barre de défilement, il
+   * mordait de 2 px sur le cadre (contre-vérification du 19 décembre 2026).
+   */
+  @media (max-width: 22.499rem) {
+    .barres,
+    .stats {
+      padding: var(--space-4);
+    }
+  }
+
   .barres {
     --colonnes: 4;
   }
