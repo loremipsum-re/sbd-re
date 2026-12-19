@@ -50,12 +50,18 @@
 
   const banniere = document.querySelector<HTMLElement>('[data-banniere-consentement]');
   const menus = document.querySelectorAll<HTMLDetailsElement>('header details');
+  // Le choix voyage aussi dans l'évènement : quand le navigateur refuse le
+  // stockage, lireChoix() reste vide, et la bannière ne se fermait plus.
+  let choisi = lireChoix() !== null;
 
   const montrer = () => {
     if (!banniere) return;
     const chatOuvert = document.querySelector<HTMLElement>('#chat-flottant')?.hidden === false;
     const menuOuvert = [...menus].some((menu) => menu.open);
-    banniere.hidden = lireChoix() !== null || chatOuvert || menuOuvert;
+    // Effacée sans choix, elle reviendra : lib/couches.ts lui garde sa place,
+    // et le chat lit cet attribut pour rendre le focus à son titre.
+    banniere.toggleAttribute('data-retour', !choisi);
+    banniere.hidden = choisi || chatOuvert || menuOuvert;
   };
 
   if (banniere) {
@@ -73,7 +79,10 @@
   }
 
   // Se ferme sur tout choix, y compris donné par le bloc de /confidentialite/.
-  document.addEventListener(EVENEMENT_CONSENTEMENT, montrer);
+  document.addEventListener(EVENEMENT_CONSENTEMENT, () => {
+    choisi = true;
+    montrer();
+  });
 </script>
 
 <style>

@@ -92,7 +92,6 @@ const salons = [
   import { afficher, api } from '../lib/api-compte';
   import { brancherBarresSmileys, messageEnNoeuds } from '../lib/barre-smileys';
   import { brancherSuggestionsPseudo } from '../lib/suggestions-pseudo';
-  import { lireChoix } from '../lib/consentement';
   import { echapLibre } from '../lib/couches';
 
   // « @ » propose des pseudos dans le chat et, la fenêtre étant sur toutes
@@ -334,7 +333,7 @@ const salons = [
       // va à son titre plutôt qu'à un bouton masqué.
       const banniere = document.querySelector<HTMLElement>('[data-banniere-consentement]');
       const titreBanniere = banniere?.querySelector<HTMLElement>('h2');
-      const revient = banniere !== null && titreBanniere != null && lireChoix() === null;
+      const revient = banniere !== null && titreBanniere != null && banniere.hasAttribute('data-retour');
       if (revient) banniere.hidden = false;
       const repli = revient ? titreBanniere : lanceur;
       (origine?.isConnected && !origine.closest('[hidden]') && origine !== lanceur ? origine : repli).focus();

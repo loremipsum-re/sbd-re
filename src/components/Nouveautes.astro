@@ -96,6 +96,7 @@ const annonces = JOURNAL.filter((e) => e.nature === 'fonction' && e.version).sli
         // Une couche à la fois : ni avec la bannière, ni avec le chat, ni avec
         // un menu de l'en-tête, dont elle recouvrait le panneau.
         const menuOuvert = [...menus].some((menu) => menu.open);
+        carte.toggleAttribute('data-retour', !fermee);
         carte.hidden = fermee || menuOuvert || (banniere !== null && !banniere.hidden) || (chat !== null && !chat.hidden);
         // Sur un écran très court (320 × 568), elle en couvrirait plus de la
         // moitié et le focus passerait dessous quoi qu'on réserve : elle attend

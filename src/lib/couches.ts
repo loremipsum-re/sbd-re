@@ -11,7 +11,14 @@
  *     qui prend le focus remonte au-dessus d'elle ;
  *   - en fin de document, par le rembourrage du bas de `body` : le pied de
  *     page peut lui aussi remonter au-dessus, la page ayant de quoi défiler.
- * Une couche masquée rend la place.
+ * Une couche masquée rend la place. Une couche seulement effacée pour en
+ * laisser passer une autre, qui porte `data-retour`, garde sa place en bas
+ * du document : sans quoi la page, défilée jusqu'en bas, remontait de toute
+ * sa hauteur à chaque menu ouvert, et ne redescendait pas.
+ *
+ * Quand une couche paraît ou grandit par-dessus l'élément qui a le focus
+ * clavier, celui-ci remonte au-dessus d'elle : quitter le menu au Tab faisait
+ * revenir la bannière sur le lien atteint.
  */
 
 const couches = new Set<HTMLElement>();
@@ -19,24 +26,50 @@ const couches = new Set<HTMLElement>();
 /** Un peu d'air entre la couche et l'élément qui a le focus. */
 const MARGE = 16;
 
+/** Dernière réserve mesurée de chaque couche, oubliée quand l'écran change. */
+const mesures = new Map<HTMLElement, number>();
+
 const ajuster = () => {
   let reserve = 0;
+  let garde = 0;
   for (const couche of couches) {
-    if (couche.hidden || !couche.isConnected) continue;
+    if (!couche.isConnected) continue;
+    if (couche.hidden) {
+      if (couche.hasAttribute('data-retour')) garde = Math.max(garde, mesures.get(couche) ?? 0);
+      continue;
+    }
     const haut = couche.getBoundingClientRect().top;
-    if (haut > 0 && haut < innerHeight) reserve = Math.max(reserve, innerHeight - haut + MARGE);
+    if (haut > 0 && haut < innerHeight) {
+      mesures.set(couche, innerHeight - haut + MARGE);
+      reserve = Math.max(reserve, innerHeight - haut + MARGE);
+    }
   }
-  const valeur = reserve > 0 ? `${Math.ceil(reserve)}px` : '';
-  document.documentElement.style.scrollPaddingBottom = valeur;
-  document.body.style.paddingBottom = valeur;
+  const px = (n: number) => (n > 0 ? `${Math.ceil(n)}px` : '');
+  document.documentElement.style.scrollPaddingBottom = px(reserve);
+  document.body.style.paddingBottom = px(Math.max(reserve, garde));
+
+  const actif = document.activeElement;
+  if (reserve === 0 || !(actif instanceof HTMLElement) || actif === document.body) return;
+  if (!actif.matches(':focus-visible') || [...couches].some((couche) => couche.contains(actif))) return;
+  const boite = actif.getBoundingClientRect();
+  // `nearest` tient compte du scroll-padding posé juste au-dessus.
+  if (boite.top < innerHeight && boite.bottom > innerHeight - reserve) actif.scrollIntoView({ block: 'nearest' });
 };
+
+let ecoute = false;
 
 /** Réserve en bas de l'écran la hauteur de `couche` tant qu'elle est visible. */
 export const reserverEnBas = (couche: HTMLElement) => {
   couches.add(couche);
   new ResizeObserver(ajuster).observe(couche);
   new MutationObserver(ajuster).observe(couche, { attributes: true, attributeFilter: ['hidden'] });
-  addEventListener('resize', ajuster);
+  if (!ecoute) {
+    ecoute = true;
+    addEventListener('resize', () => {
+      mesures.clear();
+      ajuster();
+    });
+  }
   ajuster();
 };
 
