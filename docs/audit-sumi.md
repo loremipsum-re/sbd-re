@@ -678,3 +678,10 @@ Ces constats sont confirmés, mais on ne peut pas les corriger sans revenir sur 
 - Livrer « À corriger avant tout » en deux lots de cinq, puis le n° 11 : n° 1 à 5, puis n° 6 à 10. Un test en production par lot, et le troisième chiffre de la version monte à chaque livraison.
 - Enchaîner sur « Ce sprint » par familles : rangs et classement (n° 12 à 15), messages et retours (n° 16, 17, 21, 29, 30), comptes et vie privée (n° 20, 22 à 27), système (n° 28).
 - Lancer `/qa` pour vérifier les corrections, puis `/a11y` pour remesurer le focus clavier.
+
+---
+
+### Suivi des corrections
+
+- **Lot 1, version 1.21.2** : n° 4, 5, 6, 7 et 8 corrigés et contre-vérifiés cinq fois par la mesure, au vrai clavier. Les contre-vérifications ont fait poser la règle « une couche à la fois » (bannière, carte, chat, menus de l'en-tête) et « un Échap ne ferme qu'une chose », faire suivre le focus d'une couche qui revient, garder la place d'une couche effacée, fermer la bannière quand le navigateur refuse le stockage, reprendre le chat sur téléphone (voile, en-tête utilisable), le bas de page sous la bannière, la carte des nouveautés sur un écran de 320 × 568 et après une rotation. Corrigés en chemin, antérieurs au lot : un chevauchement de l'en-tête de 768 à 863 px, le retour en haut sous la carte, trois contrastes du thème clair (survol de la bannière, lien de la carte, filet de « Se connecter »).
+- Relevés en chemin, laissés pour plus tard, tous antérieurs au lot : après « Refuser », le focus tombe sur body ; sur ordinateur, le chat ouvert recouvre des commandes de la page (Échap depuis la page le ferme désormais sans déplacer le focus) ; l'icône des colonnes SQ, DC et SDT des résultats hors de l'île déborde de 4 px de sa cellule, sans rien rogner.
