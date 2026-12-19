@@ -144,7 +144,7 @@ const etiquettesCommunes = placerEtiquettes(
         data-svg
         viewBox={`${CADRE.g} ${CADRE.h} ${CADRE.d - CADRE.g} ${CADRE.b - CADRE.h}`}
         role="group"
-        aria-label="Carte des salles de sport de La Réunion. Zoom à la molette ou aux boutons, déplacement au glissé."
+        aria-label="Carte des salles de sport de La Réunion. Zoom à la molette, aux boutons ou aux touches plus et moins, déplacement au glissé ou aux flèches."
         tabindex="0"
       >
         <path class="ile" d={ile.chemin} />
@@ -187,6 +187,14 @@ const etiquettesCommunes = placerEtiquettes(
                 il agrandit aussi l'écart entre deux salles voisines.
               */}
               <circle class="cible" data-cible r="22" />
+              {/*
+                L'anneau du focus clavier, en deux traits : le liseré couleur
+                du fond, puis le jaune par-dessus. Placé avant le point et le
+                nom, qui restent au-dessus de lui. Son rayon se compte en
+                pixels et se calcule dans appliquer().
+              */}
+              <circle class="anneau-lisere" data-anneau r="0" />
+              <circle class="anneau" data-anneau r="0" />
               <circle class="point" data-point r="9" />
               {/* Le nom, effacé de loin, révélé de près ou au survol. */}
               <text class="etiquette-salle" data-etiquette-salle y="-16" aria-hidden="true">
@@ -231,6 +239,9 @@ const etiquettesCommunes = placerEtiquettes(
   interface SallePoint {
     nom: string;
     commune: string;
+    /** Position en unités de carte, posée par projeter() à la génération. */
+    x: number;
+    y: number;
     rue?: string;
     site?: string;
     telephone?: string;
@@ -275,13 +286,31 @@ const etiquettesCommunes = placerEtiquettes(
      * la taille d'une commune. La taille est donc divisée par le facteur.
      */
     function appliquer() {
+      // Lue AVANT toute écriture : la largeur ne dépend pas du viewBox, et la
+      // lire après forcerait un calcul de mise en page à chaque déplacement.
+      const largeur = svg.getBoundingClientRect().width;
       svg.setAttribute('viewBox', `${vue.x} ${vue.y} ${vue.w} ${vue.h}`);
       const k = DEPART.w / vue.w;
       svg.dataset.zoom = k.toFixed(2);
 
+      /*
+       * L'ANNEAU DU FOCUS SE COMPTE EN PIXELS. Le point grandit avec la
+       * largeur de la carte : 4 px de diamètre à 320 px d'écran, 11 px à
+       * 1 280, mesuré le 19 décembre 2026. Un rayon en unités de carte ferait
+       * mordre l'anneau sur le point d'un téléphone. Il s'en écarte donc de
+       * 4,5 px à toute largeur et à tout zoom : 1 px pour le contour du point,
+       * 2 px de jour, 1,5 px pour la moitié du trait de l'anneau. Carte
+       * masquée, la largeur vaut zéro et l'anneau attend l'observateur.
+       */
+      const pxParUnite = largeur / vue.w;
+      const rayonAnneau = pxParUnite > 0 ? 9 / k + 4.5 / pxParUnite : 0;
+
       for (const g of marqueurs) {
         g.querySelector<SVGCircleElement>('[data-point]')!.setAttribute('r', String(9 / k));
         g.querySelector<SVGCircleElement>('[data-cible]')!.setAttribute('r', String(22 / k));
+        for (const c of g.querySelectorAll<SVGCircleElement>('[data-anneau]')) {
+          c.setAttribute('r', String(rayonAnneau));
+        }
         const t = g.querySelector<SVGTextElement>('[data-etiquette-salle]')!;
         t.setAttribute('font-size', String(22 / k));
         t.setAttribute('y', String(-16 / k));
@@ -413,6 +442,18 @@ const etiquettesCommunes = placerEtiquettes(
     });
 
     // ---- Clavier : la carte se parcourt sans souris ---------------------
+    /**
+     * La salle qui a le focus, s'il y en a une. Le zoom au clavier se fait
+     * autour d'elle : centré sur la vue, il la sortait du cadre. Mesuré le
+     * 19 décembre 2026 à 375 px : trois appuis sur « = » depuis une salle de
+     * La Possession la plaçaient à 180 px à gauche de la carte.
+     */
+    function salleAuFocus() {
+      const g = (document.activeElement as Element | null)?.closest<SVGGElement>('[data-marqueur]');
+      const s = g ? salles[Number(g.dataset.index)] : undefined;
+      return s ? { x: s.x, y: s.y } : undefined;
+    }
+
     svg.addEventListener('keydown', (e) => {
       const pas = vue.w / 8;
       const touches: Record<string, () => void> = {
@@ -420,9 +461,9 @@ const etiquettesCommunes = placerEtiquettes(
         ArrowRight: () => poser(vue.x + pas, vue.y, vue.w, vue.h),
         ArrowUp: () => poser(vue.x, vue.y - pas, vue.w, vue.h),
         ArrowDown: () => poser(vue.x, vue.y + pas, vue.w, vue.h),
-        '+': () => zoomer(1.6),
-        '=': () => zoomer(1.6),
-        '-': () => zoomer(0.625),
+        '+': () => zoomer(1.6, salleAuFocus()),
+        '=': () => zoomer(1.6, salleAuFocus()),
+        '-': () => zoomer(0.625, salleAuFocus()),
         Home: () => { vue = { ...DEPART }; appliquer(); },
       };
       const f = touches[e.key];
@@ -468,6 +509,20 @@ const etiquettesCommunes = placerEtiquettes(
       if (s) afficher(s);
     }
 
+    /**
+     * Ramène dans la vue une salle atteinte au clavier. Zoomée, la carte rogne
+     * les salles hors du cadre, et la touche Tab les parcourait quand même :
+     * mesuré le 19 décembre 2026 à 375 px, au zoom ×4,1 centré, aucune des
+     * 33 salles n'était dans la vue. La marge d'un dixième de la vue garde
+     * l'anneau entier. À pleine étendue, poser() ne bouge rien.
+     */
+    function ramener(s: SallePoint) {
+      const m = vue.w / 10;
+      const dedans =
+        s.x > vue.x + m && s.x < vue.x + vue.w - m && s.y > vue.y + m && s.y < vue.y + vue.h - m;
+      if (!dedans) poser(s.x - vue.w / 2, s.y - vue.h / 2, vue.w, vue.h);
+    }
+
     for (const g of marqueurs) {
       g.setAttribute('tabindex', '0');
       g.setAttribute('role', 'button');
@@ -476,6 +531,12 @@ const etiquettesCommunes = placerEtiquettes(
           e.preventDefault();
           selectionner(g);
         }
+      });
+      // Au clavier seulement : au clic, la vue sauterait sous le pointeur.
+      // Mesuré dans Chromium, un clic donne le focus sans :focus-visible.
+      g.addEventListener('focus', () => {
+        const s = salles[Number(g.dataset.index)];
+        if (s && g.matches(':focus-visible')) ramener(s);
       });
     }
 
@@ -552,6 +613,10 @@ const etiquettesCommunes = placerEtiquettes(
     zone.querySelector('[data-barre-carte]')?.setAttribute('data-pret', '');
 
     appliquer();
+    // Le rayon de l'anneau suit la largeur de la carte : une rotation du
+    // téléphone ou une fenêtre redimensionnée le recalcule. appliquer() garde
+    // les proportions du viewBox, la hauteur ne bouge pas, rien ne boucle.
+    new ResizeObserver(() => appliquer()).observe(svg);
   }
 </script>
 
@@ -653,11 +718,43 @@ const etiquettesCommunes = placerEtiquettes(
     fill: var(--accent-hover);
   }
 
+  /*
+   * LE FOCUS CLAVIER EST UN ANNEAU DE 3 PX, comme le contour du reste du
+   * site (audit Sumi, n° 11). Le halo jaune à 25 % qu'il remplace se
+   * détachait du fond à 1,82:1 en sombre et 1,41:1 en clair, l'éclat du
+   * point ajoutait 1,25:1 et 1,80:1 : en vue zoomée, où chaque nom de salle
+   * est déjà affiché, c'était tout ce qui changeait.
+   *
+   * L'anneau prend --accent, l'accent de trait, comme le contour global :
+   * 11,05:1 sur l'île et 10,04:1 en mer en sombre, 5,34:1 et 4,93:1 en
+   * clair. --accent-fill y tomberait à 1,39:1 en clair. Un jour de 2 px le
+   * sépare du point, de la même couleur que lui. Dessous, un liseré --bg
+   * de 2 px de chaque côté le détache de la côte, des limites et des salles
+   * voisines, que le jaune seul croiserait à 1,32:1 en sombre et 1,09:1 en
+   * clair. Le rayon se calcule dans appliquer() ; les deux traits gardent
+   * leur épaisseur à tous les zooms.
+   */
   .marqueur:focus-visible {
     outline: none;
   }
-  .marqueur:focus-visible .cible {
-    fill: color-mix(in srgb, var(--accent) 25%, transparent);
+  .anneau,
+  .anneau-lisere {
+    display: none;
+    fill: none;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+  }
+  .anneau-lisere {
+    stroke: var(--bg);
+    stroke-width: 7;
+  }
+  .anneau {
+    stroke: var(--accent);
+    stroke-width: 3;
+  }
+  .marqueur:focus-visible .anneau,
+  .marqueur:focus-visible .anneau-lisere {
+    display: inline;
   }
 
   .marqueur[data-actif] .point {
