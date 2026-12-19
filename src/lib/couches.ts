@@ -100,15 +100,21 @@ export const reserverEnBas = (couche: HTMLElement) => {
  * vienne la touche, mais un seul Échap ne referme jamais deux choses à la
  * fois. Il appartient d'abord à un champ (il vide la saisie), à un menu de
  * l'en-tête, au panneau des filtres (qui appelle preventDefault), aux
- * bulles du lexique et à une fenêtre de dialogue ouverte (« Proposer »).
+ * bulles du lexique et du glossaire, et à une fenêtre de dialogue ouverte
+ * (« Proposer »).
  */
 export const echapLibre = (evenement: KeyboardEvent) => {
   if (evenement.key !== 'Escape' || evenement.defaultPrevented) return false;
   const cible = evenement.target;
   if (cible instanceof Element && cible.closest('input, textarea, select, [contenteditable]')) return false;
   if (document.querySelector('header details[open], dialog[open]')) return false;
-  for (const bulle of document.querySelectorAll<HTMLElement>('.lexique-bulle')) {
-    if (getComputedStyle(bulle).display !== 'none') return false;
+  // Celle du lexique se masque par `display`, celle du glossaire par
+  // `visibility`. Fermée par Échap ou dans un bloc replié, elle compte pour
+  // close, même pendant son fondu.
+  for (const bulle of document.querySelectorAll<HTMLElement>('.lexique-bulle, .glossaire .bulle')) {
+    if (bulle.closest('[data-ferme], details:not([open])')) continue;
+    const style = getComputedStyle(bulle);
+    if (style.display !== 'none' && style.visibility !== 'hidden') return false;
   }
   return true;
 };

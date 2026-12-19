@@ -2,11 +2,12 @@
  * Le comportement des termes soulignés du lexique, côté navigateur.
  *
  * UN SEUL SCRIPT POUR TOUT LE SITE, injecté par astro.config.mjs sur chaque
- * page, une fois, quel que soit le nombre de termes : 2,7 ko, un ko
- * compressé, mis en cache d'une page à l'autre. Il ne fait rien sur une page
- * qui n'en a aucun. Il n'est posé ni par Terme.astro ni par la page
- * d'article : Astro rend le script d'un composant là où le composant apparaît
- * pour la première fois, et il aurait atterri au milieu d'une phrase.
+ * page, une fois, quel que soit le nombre de termes : 3,7 ko, 1,3 ko
+ * compressé, mis en cache d'une page à l'autre. Il n'agit que sur une page
+ * qui porte un terme souligné ou le glossaire « Comprendre les termes ». Il
+ * n'est posé ni par Terme.astro ni par la page d'article : Astro rend le
+ * script d'un composant là où le composant apparaît pour la première fois,
+ * et il aurait atterri au milieu d'une phrase.
  *
  * LE CSS FAIT L'ESSENTIEL, voir tokens.css. Il ouvre la bulle au survol d'une
  * souris et au focus du clavier, sans une ligne de script. Ce script ajoute les
@@ -30,10 +31,24 @@
  *      focus reste sur le mot, et revient avec un nouveau survol ou un
  *      nouveau focus, arrivé de l'extérieur du terme.
  *
- * Trois états, en attributs sur le terme, lus par tokens.css :
- *   data-ouvert  épinglée par un toucher, un clic, Entrée ou Espace,
+ * LE GLOSSAIRE « COMPRENDRE LES TERMES » REPREND LE POINT 4 et en ajoute un
+ * cinquième (audit Sumi du 18 décembre 2026, n° 9). Ses pastilles sont de
+ * vrais boutons, voir Infobulle.astro : le navigateur leur donne le clavier
+ * et le toucher, et le CSS pose leur bulle sous la bande entière.
+ *
+ *   5. LA GARDE. Pour atteindre la bulle, le pointeur quitte la pastille et
+ *      traverse la bande : le seul `:hover` la refermait en route, sous le
+ *      pointeur qui venait la lire. La dernière pastille survolée garde sa
+ *      bulle tant que le pointeur reste dans le glossaire, bulle comprise.
+ *      Une autre pastille croisée en route ouvre la sienne, selon la règle
+ *      de l'audit. Un clic ailleurs ou un focus parti ailleurs la lâchent.
+ *
+ * Quatre états, en attributs sur le terme, lus par tokens.css pour le
+ * lexique et par Infobulle.astro pour le glossaire :
+ *   data-ouvert  épinglée par un toucher, un clic, Entrée ou Espace (lexique),
+ *   data-survol  gardée tant que le pointeur reste dans le glossaire,
  *   data-ferme   refermée, et le reste tant que le pointeur ou le focus est là,
- *   data-mesure  affichée sans être vue, le temps d'en lire la taille.
+ *   data-mesure  affichée sans être vue, le temps d'en lire la taille (lexique).
  */
 
 // Un module, et non un script global : ses noms restent les siens.
@@ -42,19 +57,36 @@ export {};
 /** La gouttière du site, `--space-4` : la bulle ne s'en approche pas plus. */
 const MARGE = 16;
 
+/**
+ * Les deux sortes de terme à bulle : le mot souligné du lexique, et la
+ * pastille du glossaire (Infobulle.astro). Le bloc `.glossaire` en tête écarte
+ * les `.terme` de l'infographie des Dots, qui n'ont pas de bulle.
+ */
+const TERMES = '.lexique, .glossaire .terme';
+
+const estLexique = (terme: HTMLElement) => terme.classList.contains('lexique');
+
 const termeDe = (cible: EventTarget | null) =>
-  cible instanceof Element ? cible.closest<HTMLElement>('.lexique') : null;
+  cible instanceof Element ? cible.closest<HTMLElement>(TERMES) : null;
 
 const bulleDe = (terme: HTMLElement) =>
-  terme.querySelector<HTMLElement>(':scope > .lexique-bulle');
+  terme.querySelector<HTMLElement>(':scope > .lexique-bulle, :scope > .bulle');
 
-/** Vrai si `cible` est hors du terme : le pointeur ou le focus le quitte. */
-const hors = (terme: HTMLElement, cible: EventTarget | null) =>
-  !(cible instanceof Node && terme.contains(cible));
+/** Vrai si `cible` est hors de `bloc` : le pointeur ou le focus le quitte. */
+const hors = (bloc: HTMLElement, cible: EventTarget | null) =>
+  !(cible instanceof Node && bloc.contains(cible));
 
+/**
+ * Vrai si la bulle se voit. Celle du lexique se masque par `display`, celle
+ * du glossaire par `visibility`, qui vaut encore `visible` pendant son fondu :
+ * une bulle fermée par Échap compte pour close dès l'appui. Un `<details>`
+ * replié cache la sienne sans que son style le dise.
+ */
 const visible = (terme: HTMLElement) => {
   const bulle = bulleDe(terme);
-  return bulle !== null && getComputedStyle(bulle).display !== 'none';
+  if (!bulle || terme.hasAttribute('data-ferme') || bulle.closest('details:not([open])')) return false;
+  const style = getComputedStyle(bulle);
+  return style.display !== 'none' && style.visibility !== 'hidden';
 };
 
 /**
@@ -86,6 +118,8 @@ function couvert(x: number, y: number): boolean {
  * déduit ensuite de celle du terme, dont elle part.
  */
 function placer(terme: HTMLElement) {
+  // La bulle du glossaire se pose sous la bande entière, par le CSS seul.
+  if (!estLexique(terme)) return;
   const bulle = bulleDe(terme);
   if (!bulle) return;
 
@@ -138,6 +172,7 @@ function placer(terme: HTMLElement) {
 
 function fermer(terme: HTMLElement) {
   terme.removeAttribute('data-ouvert');
+  terme.removeAttribute('data-survol');
   terme.setAttribute('data-ferme', '');
 }
 
@@ -156,7 +191,7 @@ function basculer(terme: HTMLElement) {
   else ouvrir(terme);
 }
 
-if (document.querySelector('.lexique')) {
+if (document.querySelector(TERMES)) {
   /*
    * Le pointeur arrive sur le mot : la bulle se place avant de s'afficher.
    * Arriver de l'extérieur du terme est un nouveau survol, qui lève aussi la
@@ -169,7 +204,17 @@ if (document.querySelector('.lexique')) {
     const terme = termeDe(e.target);
     if (!terme || !hors(terme, e.relatedTarget)) return;
     terme.removeAttribute('data-ferme');
-    if (!terme.hasAttribute('data-ouvert')) placer(terme);
+    if (estLexique(terme)) {
+      if (!terme.hasAttribute('data-ouvert')) placer(terme);
+      return;
+    }
+    // Une pastille du glossaire, sous une souris ou un stylet : sa bulle
+    // devient la bulle gardée. Le doigt n'a pas de trajet à protéger.
+    if (e.pointerType === 'touch') return;
+    for (const autre of document.querySelectorAll<HTMLElement>('.glossaire .terme[data-survol]')) {
+      if (autre !== terme) autre.removeAttribute('data-survol');
+    }
+    terme.setAttribute('data-survol', '');
   });
 
   /*
@@ -185,11 +230,24 @@ if (document.querySelector('.lexique')) {
     if (terme && hors(terme, e.relatedTarget) && !terme.contains(document.activeElement)) {
       terme.removeAttribute('data-ferme');
     }
+    // Le pointeur quitte le glossaire, bulle comprise : la garde se lève.
+    const glossaire = e.target instanceof Element ? e.target.closest<HTMLElement>('.glossaire') : null;
+    if (glossaire && hors(glossaire, e.relatedTarget)) {
+      for (const garde of glossaire.querySelectorAll<HTMLElement>('.terme[data-survol]')) {
+        garde.removeAttribute('data-survol');
+      }
+    }
   });
 
   // Un focus arrivé de l'extérieur est un nouveau focus : comme un nouveau
   // survol, il lève la fermeture par Échap.
   document.addEventListener('focusin', (e) => {
+    // Le focus qui part ailleurs lâche la bulle gardée du glossaire : elle
+    // couvrirait l'élément qui le reçoit, comme « Calcul en images », posé
+    // juste dessous sur /classement/ (WCAG 2.4.11).
+    for (const garde of document.querySelectorAll<HTMLElement>('.glossaire .terme[data-survol]')) {
+      if (hors(garde, e.target)) garde.removeAttribute('data-survol');
+    }
     const terme = termeDe(e.target);
     if (!terme) return;
     if (hors(terme, e.relatedTarget)) terme.removeAttribute('data-ferme');
@@ -216,18 +274,32 @@ if (document.querySelector('.lexique')) {
     });
   }
 
-  // Toucher ou cliquer ailleurs referme la bulle épinglée.
+  // La pastille du glossaire est un vrai bouton : son clic, qu'Entrée et
+  // Espace produisent aussi, rouvre la bulle fermée par Échap.
+  document.addEventListener('click', (e) => {
+    const terme = termeDe(e.target);
+    if (terme && !estLexique(terme)) terme.removeAttribute('data-ferme');
+  });
+
+  // Toucher ou cliquer ailleurs referme la bulle épinglée, ou gardée : un
+  // clic sur « Comprendre les termes » replie le glossaire et la lâche.
   document.addEventListener('pointerdown', (e) => {
-    for (const terme of document.querySelectorAll<HTMLElement>('.lexique[data-ouvert]')) {
-      if (hors(terme, e.target)) terme.removeAttribute('data-ouvert');
+    const ouvertes = '.lexique[data-ouvert], .glossaire .terme[data-survol]';
+    for (const terme of document.querySelectorAll<HTMLElement>(ouvertes)) {
+      if (!hors(terme, e.target)) continue;
+      terme.removeAttribute('data-ouvert');
+      terme.removeAttribute('data-survol');
     }
   });
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      // Déjà prise par la fenêtre du chat ou le panneau des filtres, qui
+      // l'écoutent plus près du focus : un Échap ne ferme qu'une chose.
+      if (e.defaultPrevented) return;
       // La touche est prise : le chat ou la carte des nouveautés ne se
       // ferment pas du même appui (lib/couches.ts, echapLibre).
-      for (const terme of document.querySelectorAll<HTMLElement>('.lexique')) {
+      for (const terme of document.querySelectorAll<HTMLElement>(TERMES)) {
         if (!visible(terme)) continue;
         fermer(terme);
         e.preventDefault();
