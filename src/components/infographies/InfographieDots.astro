@@ -104,7 +104,7 @@ const meilleur = (sexe: Sex) =>
     <p class="intitule" id="dots-coefficients">
       Le coefficient d'un homme baisse quand son poids de corps monte
     </p>
-    <ol class="barres" aria-labelledby="dots-coefficients">
+    <ol class="barres taille-fixe" aria-labelledby="dots-coefficients">
       {
         barres.map((b) => (
           <li data-en-avant={b.enAvant ? '' : undefined} style={`--hauteur:${b.hauteur}%`}>

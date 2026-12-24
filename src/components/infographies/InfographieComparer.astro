@@ -186,7 +186,7 @@ const constats = [
           <p class="nom-ligne">{l.label}</p>
           {/* Les espaces explicites séparent les trois textes d'une rangée
               pour un lecteur d'écran. La grille les ignore à l'affichage. */}
-          <ul class="cases">
+          <ul class="cases taille-fixe">
             {l.cases.map((c) => (
               <li data-etat={c.etat}>
                 <span class="athlete">{c.athlete}</span>{' '}
@@ -213,7 +213,7 @@ const constats = [
     La partie hachurée de la barre correspond à l'écart.
   </p>
 
-  <div class="lecture">
+  <div class="lecture" data-explication>
     <div class="calcul">
       <p class="intitule">Athlète B, développé couché</p>
       <p class="expression num-tab">

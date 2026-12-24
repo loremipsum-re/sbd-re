@@ -485,17 +485,17 @@ const description =
       <Terme cle="barre">barre</Terme> qui constitue aujourd'hui un{' '}{avecBandeau ? 'record' : <Terme cle="record">record</Terme>} à La Réunion.
       {
         aDuFullPower ? (
-          <>
+          <span data-explication>
             {' '}Le <Terme cle="total">total</Terme> et les points{' '}
             <Terme cle="dots">Dots</Terme> concernent le{' '}
             <Terme cle="full-power">full power</Terme>.
-          </>
+          </span>
         ) : (
-          <>
+          <span data-explication>
             {' '}Cette compétition portait sur un seul mouvement, le{' '}
             <Terme cle="total">total</Terme> et les points{' '}
             <Terme cle="dots">Dots</Terme> ne s’y appliquent pas.
-          </>
+          </span>
         )
       }
     </p>

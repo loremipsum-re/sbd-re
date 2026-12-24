@@ -83,7 +83,7 @@ const tranchesAge = [...new Set(classement.map((e) => e.ageClass).filter(Boolean
         Les athlètes classés par meilleur total en compétition à La Réunion,
         sur les trois mouvements.
       </p>
-      <p class="precision">
+      <p class="precision" data-explication>
         Les compétitions de développé couché seul comptent dans les{' '}
         <a href="/records/">records</a>.
       </p>
@@ -176,9 +176,11 @@ const tranchesAge = [...new Set(classement.map((e) => e.ageClass).filter(Boolean
     <p class="note">
       La coche à côté d'un nom signale un compétiteur officiel. La compétition
       indiquée est celle du meilleur total. Un score Dots souligné en
-      pointillé vient d'une autre compétition, et son lien y mène. Les
-      athlètes invités figurent au classement. Leur performance a été réalisée
-      en compétition, devant les mêmes juges.
+      pointillé vient d'une autre compétition, et son lien y mène.{' '}
+      <span data-explication>
+        Les athlètes invités figurent au classement. Leur performance a été
+        réalisée en compétition, devant les mêmes juges.
+      </span>
     </p>
 
     <Partenaire emplacement="classement" />

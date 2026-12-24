@@ -24,8 +24,11 @@ const communes = listeCommunes();
       <h1>Communes</h1>
       <p class="chapeau">
         Les {communes.length} communes de l'île qui ont accueilli une
-        compétition officielle. Ouvrez une commune pour ses compétitions, les
-        records établis sur place et ses salles.
+        compétition officielle.{' '}
+        <span data-explication>
+          Ouvrez une commune pour ses compétitions, les records établis sur
+          place et ses salles.
+        </span>
       </p>
     </header>
 
@@ -80,7 +83,7 @@ const communes = listeCommunes();
       </div>
     </InteractiveTable>
 
-    <p class="note">
+    <p class="note" data-explication>
       La commune est celle qu'indique OpenPowerlifting pour chaque compétition.
       Elle range des compétitions déjà reconnues comme réunionnaises, et
       n'en ajoute aucune : plusieurs communes de l'île portent le nom d'une

@@ -72,7 +72,7 @@ const phraseAncienne =
 
 <figure class="annees-records">
   <figcaption>{phraseSaison}{phraseAncienne && ` ${phraseAncienne}`}</figcaption>
-  <ol class="colonnes" aria-label="Records en cours, par année" style={`--saisons:${colonnes.length}`}>
+  <ol class="colonnes taille-fixe" aria-label="Records en cours, par année" style={`--saisons:${colonnes.length}`}>
     {
       colonnes.map((c) => (
         <li data-courante={c.an === saison ? '' : undefined}>

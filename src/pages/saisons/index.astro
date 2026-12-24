@@ -24,9 +24,12 @@ const premiere = saisons[saisons.length - 1]?.annee;
       <h1>Saisons</h1>
       <p class="chapeau">
         Les {saisons.length} saisons de compétition présentes dans les données
-        officielles, depuis {premiere}. Ouvrez une saison pour son classement
-        aux points <Terme cle="dots">Dots</Terme>, ses{' '}
-        <Terme cle="record">records</Terme> et ses compétitions.
+        officielles, depuis {premiere}.{' '}
+        <span data-explication>
+          Ouvrez une saison pour son classement aux points{' '}
+          <Terme cle="dots">Dots</Terme>, ses{' '}
+          <Terme cle="record">records</Terme> et ses compétitions.
+        </span>
       </p>
     </header>
 

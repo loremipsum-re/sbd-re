@@ -87,7 +87,7 @@ const nbCompetitions = saison.competitions.length;
       top.length > 0 && (
         <section class="bloc">
           <h2>Les dix premiers aux points Dots</h2>
-          <p class="intro">
+          <p class="intro" data-explication>
             Le meilleur <Terme cle="total">total</Terme> de chaque athlète en{' '}
             <Terme cle="full-power">full power</Terme> pendant la saison, ramené
             au poids de corps.
@@ -102,7 +102,7 @@ const nbCompetitions = saison.competitions.length;
         <section class="bloc">
           <SpriteMouvements />
           <h2>Records battus en {annee}</h2>
-          <p class="intro">
+          <p class="intro" data-explication>
             Les records de catégorie battus cette saison et qui tiennent
             toujours.
           </p>

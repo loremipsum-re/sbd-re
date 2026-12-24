@@ -1,0 +1,92 @@
+---
+/**
+ * Un réglage de lecture, en boutons accolés : Amateur ou Pro, une taille de
+ * texte, un espacement. Le même composant sert dans la barre du haut, dans le
+ * menu et dans la fenêtre Accessibilité ; lib/reglages.ts les garde d'accord.
+ *
+ * LE CHOIX ACTIF SE LIT SUR <html>, et non sur `aria-pressed` : l'attribut y
+ * est posé avant le premier dessin, si bien que le bon bouton est allumé dès
+ * l'ouverture de la page. `aria-pressed` le dit aux lecteurs d'écran.
+ *
+ * Sans JavaScript, aucun attribut sur <html> : les boutons, sans effet, se
+ * cachent, et le site s'affiche complet.
+ */
+import { REGLAGES, type IdReglage } from '../lib/reglages-options';
+
+interface Props {
+  reglage: IdReglage;
+}
+
+const { reglage } = Astro.props;
+const { legende, options } = REGLAGES[reglage];
+---
+
+<div class="choix-reglage" role="group" aria-label={legende}>
+  {
+    options.map((o) => (
+      <button type="button" data-reglage={reglage} data-valeur={o.valeur} aria-pressed="false">
+        {o.libelle}
+      </button>
+    ))
+  }
+</div>
+
+<style>
+  .choix-reglage {
+    display: inline-flex;
+    max-width: 100%;
+  }
+
+  :global(:root:not([data-niveau])) .choix-reglage {
+    display: none;
+  }
+
+  button {
+    min-height: var(--cible-min);
+    min-width: var(--cible-min);
+    padding: 0 var(--space-3);
+    border: 2px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--step--1);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Les bords voisins se recouvrent : un seul filet entre deux boutons. */
+  button + button {
+    margin-left: -2px;
+  }
+
+  button:first-child {
+    border-radius: var(--radius) 0 0 var(--radius);
+  }
+
+  button:last-child {
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+
+  button:hover {
+    color: var(--accent);
+  }
+
+  button:focus-visible {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* L'aplat sous le filet d'accent, comme tout état choisi du site. */
+  :global(:root[data-niveau='amateur']) button[data-valeur='amateur'],
+  :global(:root[data-niveau='pro']) button[data-valeur='pro'],
+  :global(:root[data-texte='100']) button[data-valeur='100'],
+  :global(:root[data-texte='115']) button[data-valeur='115'],
+  :global(:root[data-texte='130']) button[data-valeur='130'],
+  :global(:root[data-espace='normal']) button[data-valeur='normal'],
+  :global(:root[data-espace='large']) button[data-valeur='large'] {
+    position: relative;
+    border-color: var(--accent);
+    background: var(--accent-fill);
+    color: var(--on-accent);
+  }
+</style>

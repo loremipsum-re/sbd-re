@@ -34,6 +34,7 @@ export type NomIcone =
   | 'suggestions'
   | 'journal'
   | 'apropos'
+  | 'accessibilite'
   /* Deux icônes d'état, pour les infographies : un essai validé, un essai
      manqué. Toujours accompagnées du mot. */
   | 'valide'

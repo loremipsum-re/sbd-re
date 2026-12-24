@@ -138,15 +138,21 @@ const libelleEquipement = (id: string) => EQUIPMENT_GROUPS.find((e) => e.id === 
       <h1>Me situer</h1>
       <p class="chapeau">
         Saisissez votre <Terme cle="poids-corps">poids de corps</Terme> et vos
-        trois <Terme cle="barre">barres</Terme>. La page calcule la place de
-        votre <Terme cle="total">total</Terme> au classement de La Réunion, et
-        l'écart avec les athlètes juste devant.
+        trois <Terme cle="barre">barres</Terme>.{' '}
+        <span data-explication>
+          La page calcule la place de votre{' '}
+          <Terme cle="total">total</Terme> au classement de La Réunion, et
+          l'écart avec les athlètes juste devant.
+        </span>
       </p>
       <p class="chapeau petit">
         Le calcul se fait dans votre navigateur. Vos valeurs restent sur votre
-        appareil. Seules les performances réalisées en compétition
-        {' '}<Terme cle="homologue">homologuée</Terme> entrent au classement
-        officiel.
+        appareil.{' '}
+        <span data-explication>
+          Seules les performances réalisées en compétition{' '}
+          <Terme cle="homologue">homologuée</Terme> entrent au classement
+          officiel.
+        </span>
       </p>
     </header>
 
@@ -255,7 +261,7 @@ const libelleEquipement = (id: string) => EQUIPMENT_GROUPS.find((e) => e.id === 
       <p class="invite">Renseignez au moins une barre pour voir votre place.</p>
     </section>
 
-    <p class="note">
+    <p class="note" data-explication>
       La comparaison porte sur votre <Terme cle="categorie">catégorie</Terme> et
       votre équipement, <Terme cle="raw">raw</Terme> ou{' '}
       <Terme cle="equipped">équipé</Terme>. Chaque athlète y compte pour son

@@ -1,0 +1,99 @@
+---
+/**
+ * Le bouton flottant « Accessibilité », au-dessus de « Proposer », et sa
+ * fenêtre : taille du texte, espacement, mode Pro ou Amateur. Demande de
+ * l'auteur du 24 décembre 2026.
+ *
+ * UN `<dialog>` NATIF, comme « Proposer » : fond modal, Échap, piège à focus
+ * et retour du focus au bouton viennent du navigateur, et `echapLibre()` de
+ * lib/couches.ts connaît déjà un `<dialog>` ouvert.
+ *
+ * LE FOND RESTE LISIBLE, à peine voilé : on juge la taille du texte sur la
+ * page elle-même, qui change sous la fenêtre.
+ *
+ * BaseLayout.astro le montre et le masque avec les autres boutons flottants.
+ */
+import { REGLAGES } from '../lib/reglages-options';
+import ChoixReglage from './ChoixReglage.astro';
+import Icone from './Icone.astro';
+import '../styles/flottants.css';
+---
+
+<button class="flottant accessibilite" type="button" data-ouvrir-accessibilite hidden>
+  <Icone nom="accessibilite" taille={20} />
+  <span class="mot">Accessibilité</span>
+</button>
+
+<dialog class="fenetre-flottante reglages" data-fenetre-accessibilite aria-labelledby="titre-accessibilite">
+  <div class="tete">
+    <h2 id="titre-accessibilite">Accessibilité</h2>
+    <button type="button" class="fermer" data-fermer-accessibilite aria-label="Fermer">
+      <Icone nom="manque" taille={20} />
+    </button>
+  </div>
+
+  {
+    (['texte', 'espace', 'niveau'] as const).map((id) => (
+      <div class="reglage">
+        <p class="intitule" aria-hidden="true">{REGLAGES[id].legende}</p>
+        <ChoixReglage reglage={id} />
+      </div>
+    ))
+  }
+  <p class="aide">
+    Amateur affiche les définitions et toutes les explications. Pro les retire
+    et garde les chiffres, les graphes et leurs légendes. Vos choix restent
+    enregistrés sur cet appareil.
+  </p>
+</dialog>
+
+<script>
+  import { brancherReglages } from '../lib/reglages';
+
+  brancherReglages();
+
+  const bouton = document.querySelector<HTMLButtonElement>('[data-ouvrir-accessibilite]');
+  const fenetre = document.querySelector<HTMLDialogElement>('[data-fenetre-accessibilite]');
+
+  if (bouton && fenetre) {
+    bouton.addEventListener('click', () => fenetre.showModal());
+    // Le bouton de fermeture, ou un clic sur le fond : la cible est alors le
+    // dialogue lui-même.
+    fenetre.addEventListener('click', (evenement) => {
+      const cible = evenement.target as Element;
+      if (cible === fenetre || cible.closest('[data-fermer-accessibilite]')) fenetre.close();
+    });
+  }
+</script>
+
+<style>
+  /* Au-dessus de « Proposer ». Le reste du style est dans flottants.css. */
+  .accessibilite {
+    --etage: 2;
+  }
+
+  .reglages {
+    --largeur-fenetre: 26rem;
+  }
+
+  /* Un voile plus léger que celui de « Proposer » : on juge le réglage sur la
+     page. */
+  .reglages::backdrop {
+    background: color-mix(in srgb, #000 35%, transparent);
+  }
+
+  .reglage {
+    margin-top: var(--space-6);
+  }
+
+  .intitule {
+    margin: 0 0 var(--space-2);
+    font-weight: 700;
+  }
+
+  .aide {
+    margin: var(--space-4) 0 0;
+    color: var(--muted);
+    font-size: var(--step--1);
+  }
+</style>
