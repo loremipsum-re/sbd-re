@@ -325,12 +325,13 @@ de `tokens.css` l'applique. Un composant qui redéclare `font` écrit
 **Ordre d'empilement** : bannière de consentement et infobulle du glossaire 20,
 lien d'évitement, panneau du menu et panneau du compte 10, voile du menu 9,
 carte « Nouveau sur sbd.re » 8, fenêtre du chat 7, en-tête 6, bulles du
-lexique et voile du chat sur téléphone 5, boutons flottants et choix du mouvement des records 4. Les trois boutons flottants, du bas vers le
-haut « Chat », « Proposer » et retour en haut, sont réglés ensemble dans
+lexique et voile du chat sur téléphone 5, boutons flottants et choix du mouvement des records 4. Les quatre boutons flottants, du bas vers le
+haut « Chat », « Proposer », « Accessibilité » et retour en haut, sont réglés ensemble dans
 `BaseLayout.astro` : quand ils empiètent sur la colonne du contenu, ils se
-retirent à la descente et reviennent à la remontée. « Chat » et « Proposer »
-paraissent dès le haut de page, demande de l'auteur du 9 novembre ; tous
-trois s'effacent chat ouvert, et tant que la bannière de consentement, qui
+retirent à la descente et reviennent à la remontée. « Chat », « Proposer » et
+« Accessibilité » paraissent dès le haut de page ; sous 100rem, les deux
+derniers sont ronds et montrent leur mot au survol et au clavier
+(`flottants.css`) ; tous s'effacent chat ouvert, et tant que la bannière de consentement, qui
 les recouvre, est affichée ; le retour en haut, sous la carte des nouveautés
 sur téléphone.
 
@@ -506,11 +507,33 @@ var(--bord-colonne) auto` : étroite pour la lecture, elle se centrait, et
 son titre démarrait à 280 px du bord contre 88 ailleurs. Les listes de
 texte prennent 24 px de retrait, `--space-6`, jamais les 40 du navigateur.
 
-**Deux sections se séparent de `--ecart-section`**, 64 px sur téléphone et
-80 px dès 1 200 px, demande de l'auteur du 14 novembre 2026 qui trouvait les
-pages trop serrées : `.bloc` le porte, une page qui écrit sa propre marge
+**La colonne du site s'élargit avec l'écran**, choix de l'auteur du
+24 décembre 2026 : `--width-content` vaut 68rem plus 12 % de la fenêtre,
+48 px de marge gardés de chaque côté. Une page de texte tient dans
+`--width-texte`, 48rem.
+
+**Le mode Amateur ou Pro, la taille et l'espacement du texte** (24 décembre
+2026) vivent en attributs sur `<html>`, `data-niveau`, `data-texte` et
+`data-espace`, posés avant le premier dessin comme le thème. Amateur est le
+défaut et montre tout. Une explication que le Pro ne veut pas lire porte
+`data-explication`, sur un élément entier : jamais sur une légende, une
+source, un chiffre ou une information légale. Les valeurs sont dans
+`lib/reglages-options.ts`, les effets dans `tokens.css`, les boutons dans
+`ChoixReglage.astro` : barre du haut dès 64rem, menu en dessous, fenêtre
+« Accessibilité » partout. Une taille de texte passe par un jeton `--step-*`,
+qui suit le réglage ; un graphe porte `taille-fixe`, ses libellés ayant leur
+place comptée, et la barre du haut garde la sienne. Une nouvelle page se
+mesure aussi à 130 % et « Plus espacé », à 320 px.
+
+**Seul le bloc d'ouverture de l'accueil s'anime**, choix de l'auteur du
+24 décembre 2026 : fondu en cascade, 0,86 s, rien sous
+`prefers-reduced-motion`.
+
+**Deux sections se séparent de `--ecart-section`**, 64 px sur téléphone,
+70 px sur tablette et 96 px dès 1 280 px, demandes de l'auteur des 14 novembre
+et 24 décembre 2026, qui trouvait les pages trop serrées : `.bloc` le porte, une page qui écrit sa propre marge
 de section le reprend. Un `h2` laisse 24 px sous lui, l'en-tête de page
-48 px. Les cadres serrés (chat, confirmation, nouveautés, forum) fixent la
+48 px, 64 dès 48rem. Les cadres serrés (chat, confirmation, nouveautés, forum) fixent la
 marge de leur titre eux-mêmes. L'accueil garde son rythme, ses blocs ayant
 leur propre rembourrage. Les lignes des listes de données restent denses.
 
