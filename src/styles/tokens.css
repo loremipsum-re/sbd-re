@@ -288,13 +288,14 @@
   --space-16: 4rem; /*   64 px */
 
   /*
-   * L'ÉCART ENTRE DEUX SECTIONS D'UNE PAGE : 64 px sur un téléphone, 80 px
-   * dès 1 200 px de large, en glissant entre les deux. Demande de l'auteur du
+   * L'ÉCART ENTRE DEUX SECTIONS D'UNE PAGE : 64 px sur un téléphone, 70 sur
+   * une tablette de 768 px, 96 dès 1 280 px, en glissant de l'un à l'autre.
+   * 80 au plus jusqu'au 24 décembre 2026, l'auteur le trouvant encore serré. Demande de l'auteur du
    * 14 novembre 2026, qui trouvait les pages trop serrées, /communaute/ en
    * tête : 48 px séparaient deux sections, 32 sous les boutons d'accès.
    * Une page ajoute ses sections avec `.bloc`, ou reprend ce jeton.
    */
-  --ecart-section: clamp(4rem, 2.857rem + 2.857vw, 5rem);
+  --ecart-section: clamp(4rem, 2rem + 5vw, 6rem);
 
   /*
    * TAILLE MINIMALE D'UNE CIBLE TACTILE.
@@ -324,7 +325,15 @@
   --radius: 0.5rem;
   --radius-lg: 0.875rem;
 
-  --width-content: 68rem;
+  /*
+   * LA COLONNE DU SITE : 68rem, plus 12 % de la largeur de l'écran, choix de
+   * l'auteur du 24 décembre 2026. 48 px de marge restent de chaque côté :
+   * 1 184 px à 1 280, 1 272 à 1 536, 1 318 à 1 920. Jamais moins que 68rem,
+   * que `.wrap` borne à l'écran : rien ne rétrécit sur une tablette.
+   */
+  --width-content: max(68rem, min(68rem + 12vw, 100vw - 6rem));
+  /* Une page de texte : plus étroite, pour des lignes faciles à suivre. */
+  --width-texte: 48rem;
 }
 
 /*
@@ -755,7 +764,7 @@ textarea {
 }
 
 .chapeau {
-  max-width: 62ch;
+  max-width: 72ch;
   margin-bottom: var(--space-8);
   font-size: var(--step-1);
   color: var(--muted);
@@ -816,6 +825,12 @@ textarea {
 }
 .repli[open] > summary .chevron {
   transform: rotate(-135deg) translate(-0.15rem, -0.15rem);
+}
+
+@media (min-width: 48rem) {
+  .entete-page {
+    margin-bottom: var(--space-16);
+  }
 }
 
 /*
