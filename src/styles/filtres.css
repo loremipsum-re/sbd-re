@@ -270,6 +270,9 @@
   color: var(--text);
   font-size: var(--step--1);
   font-weight: 600;
+  /* Trois mots sur une rangée comptée : « Texte plus espacé » les ferait se
+     toucher. */
+  letter-spacing: normal;
   text-align: center;
 }
 

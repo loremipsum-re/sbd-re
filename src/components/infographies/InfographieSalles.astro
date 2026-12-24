@@ -107,7 +107,7 @@ const champs = CHAMPS.map((c) => ({
       <p class="intitule" id="infographie-salles-fiches">
         Ce que contiennent les {nombre(total)} fiches
       </p>
-      <p class="regle">
+      <p class="regle" data-explication>
         Chaque fiche contient le nom, la commune et la position de la salle.
       </p>
       <ul class="rangees champs" aria-labelledby="infographie-salles-fiches">
@@ -131,7 +131,7 @@ const champs = CHAMPS.map((c) => ({
 
   {
     masquees > 0 && (
-      <p class="masquees">
+      <p class="masquees" data-explication>
         {masquees > 1
           ? `${nombre(masquees)} autres fiches sont masquées, hors de la carte et de la liste.`
           : '1 autre fiche est masquée, hors de la carte et de la liste.'}

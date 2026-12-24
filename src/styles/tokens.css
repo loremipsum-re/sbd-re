@@ -236,12 +236,25 @@
      C'est ce qui remplace la condensation native d'Oswald. */
   --stretch-condense: 84%;
 
-  --step--1: clamp(0.83rem, 0.8rem + 0.15vw, 0.9rem);
-  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.09rem);
-  --step-1: clamp(1.2rem, 1.13rem + 0.36vw, 1.45rem);
-  --step-2: clamp(1.44rem, 1.32rem + 0.6vw, 1.94rem);
-  --step-3: clamp(1.73rem, 1.53rem + 0.98vw, 2.58rem);
-  --step-4: clamp(2.07rem, 1.76rem + 1.56vw, 3.44rem);
+  /*
+   * LA TAILLE DU TEXTE CHOISIE PAR LE VISITEUR, 1, 1,15 ou 1,3 (fenêtre
+   * Accessibilité). Elle multiplie l'échelle, et non la racine : les écarts et
+   * les cadres gardent leur place, et le texte agrandi en dispose.
+   */
+  --echelle: 1;
+
+  --base--1: clamp(0.83rem, 0.8rem + 0.15vw, 0.9rem);
+  --base-0: clamp(1rem, 0.96rem + 0.2vw, 1.09rem);
+  --base-1: clamp(1.2rem, 1.13rem + 0.36vw, 1.45rem);
+  --base-2: clamp(1.44rem, 1.32rem + 0.6vw, 1.94rem);
+  --base-3: clamp(1.73rem, 1.53rem + 0.98vw, 2.58rem);
+  --base-4: clamp(2.07rem, 1.76rem + 1.56vw, 3.44rem);
+  --step--1: calc(var(--echelle) * var(--base--1));
+  --step-0: calc(var(--echelle) * var(--base-0));
+  --step-1: calc(var(--echelle) * var(--base-1));
+  --step-2: calc(var(--echelle) * var(--base-2));
+  --step-3: calc(var(--echelle) * var(--base-3));
+  --step-4: calc(var(--echelle) * var(--base-4));
 
   /*
    * LA POLICE D'UN CHAMP DE SAISIE, JAMAIS SOUS 16 PX.
@@ -288,13 +301,14 @@
   --space-16: 4rem; /*   64 px */
 
   /*
-   * L'ÉCART ENTRE DEUX SECTIONS D'UNE PAGE : 64 px sur un téléphone, 80 px
-   * dès 1 200 px de large, en glissant entre les deux. Demande de l'auteur du
+   * L'ÉCART ENTRE DEUX SECTIONS D'UNE PAGE : 64 px sur un téléphone, 70 sur
+   * une tablette de 768 px, 96 dès 1 280 px, en glissant de l'un à l'autre.
+   * 80 au plus jusqu'au 24 décembre 2026, l'auteur le trouvant encore serré. Demande de l'auteur du
    * 14 novembre 2026, qui trouvait les pages trop serrées, /communaute/ en
    * tête : 48 px séparaient deux sections, 32 sous les boutons d'accès.
    * Une page ajoute ses sections avec `.bloc`, ou reprend ce jeton.
    */
-  --ecart-section: clamp(4rem, 2.857rem + 2.857vw, 5rem);
+  --ecart-section: clamp(4rem, 2rem + 5vw, 6rem);
 
   /*
    * TAILLE MINIMALE D'UNE CIBLE TACTILE.
@@ -324,7 +338,15 @@
   --radius: 0.5rem;
   --radius-lg: 0.875rem;
 
-  --width-content: 68rem;
+  /*
+   * LA COLONNE DU SITE : 68rem, plus 12 % de la largeur de l'écran, choix de
+   * l'auteur du 24 décembre 2026. 48 px de marge restent de chaque côté :
+   * 1 184 px à 1 280, 1 272 à 1 536, 1 318 à 1 920. Jamais moins que 68rem,
+   * que `.wrap` borne à l'écran : rien ne rétrécit sur une tablette.
+   */
+  --width-content: max(68rem, min(68rem + 12vw, 100vw - 6rem));
+  /* Une page de texte : plus étroite, pour des lignes faciles à suivre. */
+  --width-texte: 48rem;
 }
 
 /*
@@ -655,6 +677,70 @@ textarea {
   min-height: 0;
 }
 
+/*
+ * LES RÉGLAGES DE LECTURE DU VISITEUR (lib/reglages.ts), en attributs sur
+ * <html>. `data-explication` marque ce qu'un pratiquant sait déjà : une
+ * définition, une règle de la discipline, un mode d'emploi. Le mode Pro le
+ * retire. Ne jamais le poser sur une légende, une source, un chiffre, une
+ * information légale ou de vie privée : ils valent pour tout le monde.
+ */
+:root[data-niveau='pro'] [data-explication],
+:root[data-niveau='pro'] .lexique > .lexique-bulle {
+  display: none !important;
+}
+
+:root[data-niveau='pro'] .lexique-mot {
+  cursor: inherit;
+  text-decoration: none;
+}
+
+:root[data-texte='115'] {
+  --echelle: 1.15;
+}
+
+:root[data-texte='130'] {
+  --echelle: 1.3;
+}
+
+/*
+ * LA BARRE DU HAUT GARDE SA TAILLE ET SON ESPACEMENT : elle est comptée au
+ * pixel près. Agrandie, elle passait sur deux lignes dès 375 px et prenait
+ * 120 px à un écran de téléphone. Ses deux panneaux, eux, suivent le réglage.
+ */
+.entete .barre {
+  --step--1: var(--base--1);
+  --step-0: var(--base-0);
+  --step-1: var(--base-1);
+  font-size: var(--step-0);
+}
+
+/*
+ * UN GRAPHE GARDE LA TAILLE DE SES LIBELLÉS : une année sous sa colonne ou un
+ * chiffre au bout de sa barre a sa place comptée. À 130 %, sur téléphone, ils
+ * se touchaient dans six graphes, mesuré le 24 décembre 2026. Le zoom du
+ * navigateur les agrandit, eux aussi.
+ */
+.taille-fixe {
+  --step--1: var(--base--1);
+  --step-0: var(--base-0);
+  --step-1: var(--base-1);
+  --step-2: var(--base-2);
+  letter-spacing: normal;
+  word-spacing: normal;
+}
+
+.entete :is(.panneau, .panneau-compte) {
+  --step--1: calc(var(--echelle) * var(--base--1));
+  --step-0: calc(var(--echelle) * var(--base-0));
+  font-size: var(--step-0);
+}
+
+:root[data-espace='large'] :is(main, footer, dialog) {
+  line-height: 1.9;
+  letter-spacing: 0.05em;
+  word-spacing: 0.16em;
+}
+
 /* Visible uniquement pour les lecteurs d'écran. */
 .sr-only {
   position: absolute;
@@ -741,6 +827,12 @@ textarea {
   margin-bottom: var(--space-12);
 }
 
+@media (min-width: 48rem) {
+  .entete-page {
+    margin-bottom: var(--space-16);
+  }
+}
+
 /* Une section de page, séparée de la suivante. */
 .bloc {
   margin-bottom: var(--ecart-section);
@@ -755,7 +847,7 @@ textarea {
 }
 
 .chapeau {
-  max-width: 62ch;
+  max-width: 72ch;
   margin-bottom: var(--space-8);
   font-size: var(--step-1);
   color: var(--muted);
@@ -1032,6 +1124,14 @@ textarea {
   grid-template-rows: subgrid;
   grid-row: span 2;
   min-width: 0;
+}
+
+/* Texte agrandi sur un petit téléphone : « COMPÉTITIONS » sortait de sa
+   colonne de 6 à 25 px à 320 px, mesuré. Une seule colonne lui suffit. */
+@media (max-width: 24rem) {
+  :root:is([data-texte='115'], [data-texte='130']) .chiffres-cles {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Un `dd` naît avec 40 px de marge à gauche. Oubliée sur les barres de la

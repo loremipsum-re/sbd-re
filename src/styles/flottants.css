@@ -1,0 +1,114 @@
+/*
+ * « Accessibilité » et « Proposer », les deux boutons flottants posés
+ * au-dessus de « Chat », et la fenêtre que chacun ouvre
+ * (BoutonAccessibilite.astro, BoutonSuggestion.astro). Chaque composant ne
+ * garde que sa place, par `--etage`, et la largeur de sa fenêtre.
+ */
+.flottant {
+  position: fixed;
+  right: var(--space-4);
+  bottom: calc(var(--space-4) + var(--etage) * (2.75rem + var(--space-2)));
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+}
+
+.flottant[hidden] {
+  display: none;
+}
+
+.flottant:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.flottant svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+
+/*
+ * LE MOT CÈDE LA PLACE TANT QUE LA MARGE DE LA PAGE NE LE LOGE PAS, et revient
+ * au survol et au clavier. La colonne élargie du 24 décembre 2026 laisse 48 px
+ * de marge jusqu'à 1 600 px : avec leur mot, les deux boutons couvraient les
+ * totaux de deux lignes du classement. Ronds, ils en touchent le bord.
+ */
+@media (max-width: 99.99rem) {
+  .flottant:not(:hover, :focus-visible) {
+    justify-content: center;
+    width: 2.75rem;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .flottant:not(:hover, :focus-visible) .mot {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.fenetre-flottante {
+  width: min(var(--largeur-fenetre), calc(100vw - 2 * var(--space-4)));
+  max-height: calc(100vh - 2 * var(--space-6));
+  padding: var(--space-6);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.fenetre-flottante::backdrop {
+  background: color-mix(in srgb, #000 60%, transparent);
+}
+
+.fenetre-flottante .tete {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
+}
+
+.fenetre-flottante .tete h2 {
+  margin: 0;
+  font-size: var(--step-1);
+}
+
+.fenetre-flottante .fermer {
+  display: grid;
+  place-items: center;
+  width: var(--cible-min);
+  height: var(--cible-min);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.fenetre-flottante .fermer:hover {
+  color: var(--accent);
+}
+
+.fenetre-flottante .fermer svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}

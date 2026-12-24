@@ -298,7 +298,7 @@ const source = [
           ))
         }
       </ol>
-      <p class="graduations" aria-hidden="true">
+      <p class="graduations taille-fixe" aria-hidden="true">
         {
           graduations.map((g) => (
             <span
@@ -378,7 +378,7 @@ const source = [
         </ol>
 
         {ecartees > 0 && (
-          <p class="ecartees">
+          <p class="ecartees" data-explication>
             {nombre(ecartees)}{' '}
             {pluriel(
               ecartees,

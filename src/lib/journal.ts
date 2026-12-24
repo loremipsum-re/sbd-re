@@ -49,6 +49,14 @@ export const LIBELLES_NATURE: Record<NatureEntree, string> = {
 
 export const JOURNAL: readonly EntreeJournal[] = [
   {
+    date: '2026-12-24',
+    nature: 'fonction',
+    version: '1.22.0',
+    titre: 'Un mode Amateur ou Pro, et la taille du texte au choix',
+    texte:
+      "En haut de page, choisissez votre niveau. Amateur affiche les définitions et toutes les explications, Pro les retire et garde les chiffres et les graphes. Le bouton Accessibilité, en bas à droite, agrandit le texte jusqu'à 130 % et l'espace davantage. Vos choix restent enregistrés sur votre appareil. Les pages s'élargissent sur ordinateur et leurs sections respirent mieux. Le haut de l'accueil apparaît en fondu, sauf si votre appareil demande moins d'animations.",
+  },
+  {
     date: '2026-12-19',
     nature: 'correction',
     version: '1.21.3',

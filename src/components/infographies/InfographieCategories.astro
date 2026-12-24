@@ -323,7 +323,7 @@ const phraseAvant = (avant: { jusquau: string; bas: number }, c: Case) =>
           {titre}
         </p>
 
-        <ol class="regle">
+        <ol class="regle taille-fixe">
           {cases.map((c) => (
             <li
               style={`--largeur:${c.largeur}`}
@@ -356,7 +356,7 @@ const phraseAvant = (avant: { jusquau: string; bas: number }, c: Case) =>
         )}
 
         {exemple && exemple.classe.open && (
-          <p class="exemple">
+          <p class="exemple" data-explication>
             Pesé{sexe === 'F' && 'e'} à{' '}
             <strong class="num-tab">{milieu(exemple)}&nbsp;kg</strong>, {athlete} concourt en{' '}
             <strong class="num-tab">+{exemple.classe.kg}&nbsp;kg</strong>. Sa catégorie
@@ -365,7 +365,7 @@ const phraseAvant = (avant: { jusquau: string; bas: number }, c: Case) =>
         )}
 
         {exemple && premiere && (
-          <p class="exemple">
+          <p class="exemple" data-explication>
             Pesé{sexe === 'F' && 'e'} à{' '}
             <strong class="num-tab">{milieu(exemple)}&nbsp;kg</strong>, {athlete} concourt en{' '}
             <strong class="num-tab">{exemple.classe.kg}&nbsp;kg</strong>. Depuis {depuis}, le{' '}
@@ -374,7 +374,7 @@ const phraseAvant = (avant: { jusquau: string; bas: number }, c: Case) =>
         )}
 
         {exemple && !exemple.classe.open && !premiere && (
-          <p class="exemple">
+          <p class="exemple" data-explication>
             Pesé{sexe === 'F' && 'e'} à{' '}
             <strong class="num-tab">{milieu(exemple)}&nbsp;kg</strong>, {athlete} concourt en{' '}
             <strong class="num-tab">{exemple.classe.kg}&nbsp;kg</strong>. Sa catégorie
@@ -383,7 +383,7 @@ const phraseAvant = (avant: { jusquau: string; bas: number }, c: Case) =>
         )}
 
         {ancienne && (
-          <p class="exemple">
+          <p class="exemple" data-explication>
             La catégorie{' '}
             <strong class="num-tab">{nomClasse(ancienne.classe)}&nbsp;kg</strong>{' '}
             {suiteAncienne(ancienne)}

@@ -240,7 +240,7 @@ const source = `Résultats publiés par OpenPowerlifting. Les compétitions de l
               </>
             )}
           </p>
-          <p class="regle">{REGLES[bloc.event]}</p>
+          <p class="regle" data-explication>{REGLES[bloc.event]}</p>
 
           {rangees(bloc).map((rangee) => (
             <div class="sexe">

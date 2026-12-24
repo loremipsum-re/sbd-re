@@ -3,9 +3,11 @@
  * Gabarit commun à toutes les pages : en-tête, navigation, pied de page, méta.
  */
 import BanniereConsentement from '../components/BanniereConsentement.astro';
+import BoutonAccessibilite from '../components/BoutonAccessibilite.astro';
 import BoutonSuggestion from '../components/BoutonSuggestion.astro';
 import Chat from '../components/Chat.astro';
 import Nouveautes from '../components/Nouveautes.astro';
+import ChoixReglage from '../components/ChoixReglage.astro';
 import EtiquetteRubrique from '../components/EtiquetteRubrique.astro';
 import Icone from '../components/Icone.astro';
 import Logo from '../components/Logo.astro';
@@ -13,6 +15,7 @@ import SiteFooter from '../components/SiteFooter.astro';
 import ThemeToggle from '../components/ThemeToggle.astro';
 import { ID_ANNONCE_SORTIE, TEXTE_ANNONCE_SORTIE } from '../lib/liens-sortants';
 import { groupesMenu, rubriquesBarre } from '../lib/navigation';
+import { VALEURS_REGLAGES } from '../lib/reglages-options';
 import { version } from '../../package.json';
 // Les déclarations de polices d'abord : tokens.css s'en sert immédiatement.
 import '../styles/fonts.css';
@@ -187,6 +190,21 @@ const courant = (href: string) =>
       })();
     </script>
 
+    {/* Les réglages de lecture, avant le premier dessin comme le thème. La
+        première valeur de chaque liste est le défaut (lib/reglages.ts). */}
+    <script is:inline define:vars={{ VALEURS_REGLAGES }}>
+      for (const cle in VALEURS_REGLAGES) {
+        let choix = null;
+        try {
+          choix = localStorage.getItem('sbd-' + cle);
+        } catch (e) {
+          // Stockage indisponible : le défaut s'applique.
+        }
+        const valeurs = VALEURS_REGLAGES[cle];
+        document.documentElement.dataset[cle] = valeurs.includes(choix) ? choix : valeurs[0];
+      }
+    </script>
+
     {/*
       Mesure d'audience Microsoft Clarity, SOUS CONDITION DE CONSENTEMENT.
 
@@ -309,6 +327,10 @@ const courant = (href: string) =>
           désormais ses 13 rubriques. Les mises à jour et les pages légales
           vivent au pied de page.
         */}
+        {/* Le niveau des explications, demande de l'auteur du 24 décembre
+            2026. La barre n'a la place qu'à partir de 64rem. */}
+        <div class="niveau-barre"><ChoixReglage reglage="niveau" /></div>
+
         {/* La cloche des notifications, masquée sauf pour un membre connecté
             (lib/cloche.ts). Une icône et un nombre : le mot complet ne tient
             pas à 375 px à côté du logo et du menu, il est dit aux lecteurs
@@ -390,6 +412,12 @@ const courant = (href: string) =>
               <ThemeToggle />
             </div>
 
+            {/* Amateur ou Pro : dans la barre dès 64rem, ici en dessous. */}
+            <div class="reglages reglage-niveau wrap">
+              <span class="intitule-reglage" aria-hidden="true">Explications</span>
+              <ChoixReglage reglage="niveau" />
+            </div>
+
             {/*
               UNE SEULE NAVIGATION, TROIS LISTES NOMMÉES. Chaque liste porte le
               titre de sa famille par `aria-labelledby` : un lecteur d'écran
@@ -450,6 +478,8 @@ const courant = (href: string) =>
       aucun sens.
     */}
     {Astro.url.pathname !== '/suggestions/' && <BoutonSuggestion />}
+
+    <BoutonAccessibilite />
 
     {/*
       Le chat, en fenêtre flottante sur toutes les pages, son bouton dans le
@@ -569,7 +599,7 @@ const courant = (href: string) =>
       (() => {
         const boutons = [...document.querySelectorAll<HTMLElement>('.haut')];
         // Ceux qui paraissent dès le haut de page.
-        const toujours = [...document.querySelectorAll<HTMLElement>('[data-lanceur-chat], [data-ouvrir-suggestion]')];
+        const toujours = [...document.querySelectorAll<HTMLElement>('[data-lanceur-chat], [data-ouvrir-suggestion], [data-ouvrir-accessibilite]')];
         if (!boutons.length && !toujours.length) return;
         // Lu sur la page à chaque fois : aucun ordre de chargement entre ce
         // script et celui du chat n'est garanti.
@@ -1163,6 +1193,26 @@ const courant = (href: string) =>
     border-bottom: 1px solid var(--border);
   }
 
+  .niveau-barre {
+    display: none;
+    flex-shrink: 0;
+  }
+
+  /* Sans JavaScript, la rangée n'a pas de boutons à montrer. */
+  :global(:root:not([data-niveau])) .reglage-niveau {
+    display: none;
+  }
+
+  @media (min-width: 64rem) {
+    .niveau-barre {
+      display: block;
+    }
+
+    .reglage-niveau {
+      display: none;
+    }
+  }
+
   /* Sur l'axe des icônes : le retrait des rubriques, plus leur filet
      transparent d'un pixel. */
   .intitule-reglage {
@@ -1346,9 +1396,10 @@ const courant = (href: string) =>
   .haut {
     position: fixed;
     right: var(--space-4);
-    /* Au-dessus de « Chat » et de « Proposer », qui paraissent dès le haut
-       de page : il prend la place la plus haute, sans laisser de trou. */
-    bottom: calc(var(--space-4) + 2 * (2.75rem + var(--space-2)));
+    /* Au-dessus de « Chat », « Proposer » et « Accessibilité », qui
+       paraissent dès le haut de page : il prend la place la plus haute, sans
+       laisser de trou. */
+    bottom: calc(var(--space-4) + 3 * (2.75rem + var(--space-2)));
     z-index: 4;
     display: flex;
     align-items: center;

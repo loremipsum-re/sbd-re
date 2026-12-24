@@ -490,7 +490,7 @@
 
 .ecrire {
   margin-top: var(--space-12);
-  max-width: 44rem;
+  max-width: var(--width-texte);
 }
 
 .etat-ferme,

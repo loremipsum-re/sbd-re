@@ -41,9 +41,9 @@ import { nombreAthletes } from '../lib/data';
       tiers de votre visite.
     </p>
     <p>
-      Un espace de stockage local conserve deux préférences techniques : le
-      thème clair ou sombre que vous choisissez, et votre réponse à la bannière
-      de consentement. Au forum et au chat, il garde aussi vos brouillons,
+      Un espace de stockage local conserve vos préférences : le thème clair ou
+      sombre, le mode Amateur ou Pro, la taille et l'espacement du texte, et
+      votre réponse à la bannière de consentement. Au forum et au chat, il garde aussi vos brouillons,
       sept jours au plus, les sujets déjà lus, pour marquer ce qui est
       nouveau, et le chat ouvert d'une page à l'autre. Ces informations
       restent sur votre appareil et ne sont transmises à personne.
@@ -384,7 +384,7 @@ import { nombreAthletes } from '../lib/data';
 
 <style>
   .texte {
-    max-width: 44rem;
+    max-width: var(--width-texte);
     /* Calée à gauche, sur le bord de la colonne du site : voir tokens.css. */
     margin-inline: var(--bord-colonne) auto;
     padding-bottom: var(--space-8);

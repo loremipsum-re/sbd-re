@@ -135,7 +135,7 @@ const stats = [
     <header class="titre-bloc">
       <div>
         <h2>Top 10 aux points Dots</h2>
-        <p class="fin">
+        <p class="fin" data-explication>
           Les points <Terme cle="dots">Dots</Terme> ramènent le{' '}
           <Terme cle="total">total</Terme> au{' '}
           <Terme cle="poids-corps">poids de corps</Terme>. Seules les
@@ -195,7 +195,7 @@ const stats = [
     <header class="titre-bloc">
       <div>
         <h2>Compétitions récentes</h2>
-        <p class="fin">Les dernières compétitions disputées à La Réunion.</p>
+        <p class="fin" data-explication>Les dernières compétitions disputées à La Réunion.</p>
       </div>
       <a class="lien-plus lien-nu" href="/competitions/">Toutes les compétitions →</a>
     </header>
@@ -269,6 +269,34 @@ const stats = [
    * Le surtitre « Force athlétique à La Réunion » a été retiré : le titre le
    * disait déjà mot pour mot, et le répéter juste au-dessus ne servait rien.
    */
+
+  /*
+   * L'ENTRÉE DU BLOC D'OUVERTURE, en cascade : titre, texte, boutons, chiffres,
+   * 0,86 s en tout. Choix de l'auteur du 24 décembre 2026, qui la veut ici et
+   * nulle part ailleurs. En CSS seul, et seulement si l'appareil accepte les
+   * animations : sans elles, le bloc est là d'emblée.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero > :global(*) {
+      animation: entree 0.5s ease-out both;
+    }
+    .hero > :global(:nth-child(2)) {
+      animation-delay: 0.12s;
+    }
+    .hero > :global(:nth-child(3)) {
+      animation-delay: 0.24s;
+    }
+    .hero > :global(:nth-child(4)) {
+      animation-delay: 0.36s;
+    }
+  }
+
+  @keyframes entree {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
 
   /* 24ch, contre 16 du temps où le titre tenait en trois mots et forçait sa
      coupure avec un <br>. Il se coupe désormais tout seul, où il faut. */

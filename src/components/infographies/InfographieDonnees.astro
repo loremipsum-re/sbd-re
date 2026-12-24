@@ -149,7 +149,7 @@ const destinations: Destination[] = [
         <strong>OpenPowerlifting</strong> publie dans un fichier public les
         résultats de compétitions de force athlétique du monde entier.
       </p>
-      <p class="rythme">
+      <p class="rythme" data-explication>
         Le 1<sup>er</sup> de chaque mois, une tâche automatique télécharge ce
         fichier et refait la sélection.
       </p>
@@ -161,7 +161,7 @@ const destinations: Destination[] = [
         <span class="rang" aria-hidden="true">2</span>
         La sélection
       </p>
-      <p>
+      <p data-explication>
         Pour l'île, seules les compétitions de la FFForce sont examinées. Une
         compétition entre par l'une des deux règles suivantes.
       </p>
@@ -188,7 +188,7 @@ const destinations: Destination[] = [
                 <strong class="num">{nombre(r.competitions)}</strong>{' '}
                 {pluriel(r.competitions, 'compétition')}
               </p>
-              <p class="texte">{r.texte}</p>
+              <p class="texte" data-explication>{r.texte}</p>
             </li>
           ))
         }
@@ -198,7 +198,7 @@ const destinations: Destination[] = [
           rien. Les pointillés le montrent, le texte le dit. LA VILLE EST
           COMPARÉE PAR SON NOM, d'où « porte le nom » : Saint-Denis existe
           aussi en métropole, et le script la signale tout autant. */}
-      <p class="signal">
+      <p class="signal" data-explication>
         <strong>Par la commune.</strong> Une autre compétition, tenue dans une
         ville qui porte le nom d'une commune de l'île, est signalée. Elle est
         ajoutée à la liste si une vérification à la main confirme qu'elle est
@@ -227,7 +227,7 @@ const destinations: Destination[] = [
         </p>
       </section>
 
-      <p class="discret">
+      <p class="discret" data-explication>
         Hors de l'île, les compétitions des mêmes athlètes sont reprises à part,
         toutes fédérations confondues. Le rattachement se fait par le nom.
       </p>
