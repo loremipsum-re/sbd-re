@@ -1,48 +1,133 @@
-name: Mise à jour mensuelle des données
+name: Mise à jour quotidienne des données
+
+# CHAQUE JOUR, ET NON PLUS CHAQUE MOIS, depuis le 28 décembre 2026.
+#
+# OpenPowerlifting republie son fichier presque chaque jour. Avec le rythme
+# mensuel, un résultat publié le 2 attendait le 1er du mois suivant : le
+# 28 décembre 2026, cinq résultats du Championnat de France Élite du
+# 18 décembre étaient disponibles et absents du site.
+#
+# Passer chaque jour ne coûte presque rien, grâce à l'EMPREINTE du fichier :
+# le serveur d'OpenPowerlifting annonce dans l'en-tête ETag une empreinte qui
+# change dès que le contenu change. Le workflow la lit en une requête de
+# quelques octets, et ne télécharge les 170 Mo que si elle est nouvelle. Un
+# jour sans nouveauté dure une quinzaine de secondes.
+#
+# Et le script étant idempotent, une nouvelle version du fichier sans nouveau
+# résultat réunionnais ne produit ni commit ni déploiement.
 
 on:
   schedule:
-    # Le 1er de chaque mois à 4 h UTC, soit 8 h à La Réunion (UTC+4).
-    # Attention : GitHub exprime toujours cron en UTC, sans exception.
-    - cron: '0 4 1 * *'
-  # Permet de lancer la mise à jour à la main depuis l'onglet Actions.
+    # Chaque jour à 4 h UTC, soit 8 h à La Réunion (UTC+4).
+    # Attention : GitHub exprime toujours cron en UTC, sans exception, et
+    # retarde souvent les tâches planifiées de plusieurs heures.
+    - cron: '0 4 * * *'
+
+  # Après un tri à la main des compétitions candidates, la régénération part
+  # toute seule : plus besoin de lancer npm run data:update sur sa machine.
+  # Les pushes du robot ne déclenchent rien ici, voir plus bas.
+  push:
+    branches: [main]
+    paths:
+      - data/meets-include.json
+      - data/meets-exclude.json
+      - data/exterieur-exclude.json
+
+  # À la main depuis l'onglet Actions. Ce lancement ignore l'empreinte et
+  # régénère toujours.
   workflow_dispatch:
+
+# Deux mises à jour en même temps commiteraient les mêmes fichiers l'une sur
+# l'autre. La seconde attend la première au lieu de l'annuler : un tri poussé
+# pendant la tâche du matin doit bien être traité.
+concurrency:
+  group: mise-a-jour-donnees
+  cancel-in-progress: false
 
 jobs:
   mettre-a-jour:
-    name: Régénérer results.json depuis OpenPowerlifting
+    name: Régénérer les données depuis OpenPowerlifting
     runs-on: ubuntu-latest
 
     # `contents` : sans elle, le workflow lit le dépôt mais ne peut pas y écrire,
     # et le commit final échouerait.
     #
-    # `actions` : nécessaire pour déclencher le déploiement à la fin. Voir la
-    # dernière étape, qui explique pourquoi il ne part pas tout seul.
+    # `actions` : nécessaire pour déclencher le déploiement à la fin. Voir
+    # l'étape qui le fait, qui explique pourquoi il ne part pas tout seul.
+    #
+    # `issues` : pour ouvrir, tenir à jour et fermer l'issue des compétitions
+    # à trier.
     permissions:
       contents: write
       actions: write
+      issues: write
 
     steps:
+      # Tout l'historique, et non le seul dernier commit : l'envoi final peut
+      # avoir à rejouer le commit de données sur une pull request fusionnée
+      # entre-temps, ce qui demande l'ancêtre commun. Le dépôt pèse 4 Mo.
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # L'adresse du fichier est lue dans scripts/lib/opl.mjs, qui reste sa
+      # seule source : la recopier ici finirait par la faire diverger.
+      - name: Lire l'empreinte du fichier OpenPowerlifting
+        id: empreinte
+        run: |
+          URL=$(grep -oE "https://[^'\"]+openpowerlifting-latest\.zip" scripts/lib/opl.mjs)
+          # Une empreinte illisible n'arrête rien : elle reste vide, et la
+          # régénération complète a lieu, comme avant.
+          ETAG=$(curl -sfI --retry 3 "$URL" | tr -d '\r' \
+                 | awk 'tolower($1) == "etag:" { print $2 }' | tr -dc 'A-Za-z0-9') || true
+          echo "Empreinte lue : ${ETAG:-aucune}"
+          echo "etag=$ETAG" >> "$GITHUB_OUTPUT"
+
+      # Le cache de GitHub sert de mémoire : une clé par version déjà traitée.
+      # `lookup-only` demande seulement si la clé existe, sans rien télécharger.
+      # Un cache que GitHub a effacé (7 jours sans usage) coûte au pire une
+      # régénération qui ne trouvera rien à commiter.
+      - name: Chercher si cette version a déjà été traitée
+        id: deja
+        if: github.event_name == 'schedule' && steps.empreinte.outputs.etag != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/empreinte-traitee
+          key: opl-${{ steps.empreinte.outputs.etag }}
+          lookup-only: true
+
+      - name: Décider
+        id: decision
+        run: |
+          if [ "${{ steps.deja.outputs.cache-hit }}" = "true" ]; then
+            echo "OpenPowerlifting n'a pas changé depuis le dernier passage : rien à faire." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "lancer=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "lancer=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Installer Node.js
+        if: steps.decision.outputs.lancer == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
 
       - name: Installer les dépendances
+        if: steps.decision.outputs.lancer == 'true'
         run: npm ci
 
-      # Télécharge ~168 Mo, lit 4 millions de lignes en flux, écrit
+      # Télécharge ~170 Mo, lit 4 millions de lignes en flux, écrit
       # src/data/results.json, src/data/results-exterieur.json et
       # data/meets-candidates.json.
       - name: Régénérer les données
+        if: steps.decision.outputs.lancer == 'true'
         run: npm run data:update
 
-      - name: Commiter uniquement s'il y a du changement
+      - name: Repérer un changement
         id: maj
+        if: steps.decision.outputs.lancer == 'true'
         run: |
           # Tous les fichiers qu'écrit scripts/update-data.mjs, sans exception.
           # results-exterieur.json a longtemps manqué à cette liste : le script
@@ -50,23 +135,49 @@ jobs:
           # si bien que /exterieur/ et les fiches d'athlètes restaient figées.
           # Un fichier ajouté au script doit être ajouté ici le même jour.
           FICHIERS="src/data/results.json src/data/results-exterieur.json data/meets-candidates.json"
+          echo "fichiers=$FICHIERS" >> "$GITHUB_OUTPUT"
 
           # Le script étant idempotent, un dump inchangé produit des fichiers
           # rigoureusement identiques. Sans ce test, on créerait un commit vide
-          # chaque mois — et donc un déploiement inutile.
+          # chaque jour, et donc un déploiement inutile.
           if git diff --quiet -- $FICHIERS; then
-            echo "Données inchangées : aucun commit."
+            echo "Données inchangées : aucun commit." | tee -a "$GITHUB_STEP_SUMMARY"
             echo "change=false" >> "$GITHUB_OUTPUT"
-            exit 0
+          else
+            echo "change=true" >> "$GITHUB_OUTPUT"
           fi
+
+      # Les mêmes contrôles que verifier.yml, AVANT d'écrire dans main. Une
+      # donnée inattendue de la source (une catégorie inconnue, un champ vide)
+      # qui casserait la génération reste ainsi hors du dépôt : le site en
+      # ligne garde la version précédente, et le workflow passe au rouge.
+      - name: Vérifier les types et les composants
+        if: steps.maj.outputs.change == 'true'
+        run: npm run check
+
+      - name: Construire le site avec les nouvelles données
+        if: steps.maj.outputs.change == 'true'
+        run: npm run build
+
+      - name: Commiter et envoyer
+        if: steps.maj.outputs.change == 'true'
+        run: |
+          # Le message dit ce qui arrive : nouveaux résultats, compétitions,
+          # records battus. Il se lit dans l'historique, et sert au
+          # récapitulatif de la semaine.
+          node scripts/recap-scores.mjs --depuis HEAD > /tmp/message.txt
+          cat /tmp/message.txt >> "$GITHUB_STEP_SUMMARY"
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add $FICHIERS
-          git commit -m "données : mise à jour mensuelle depuis OpenPowerlifting"
-          git push
+          git add ${{ steps.maj.outputs.fichiers }}
+          git commit -F /tmp/message.txt
 
-          echo "change=true" >> "$GITHUB_OUTPUT"
+          # Une pull request a pu être fusionnée pendant la régénération. On
+          # rejoue alors le commit de données par-dessus : il ne touche que des
+          # fichiers générés, qu'aucune pull request ne modifie.
+          git pull --rebase origin main
+          git push
 
       # -----------------------------------------------------------------------
       # LE DÉPLOIEMENT NE PART PAS TOUT SEUL, ET C'EST VOULU PAR GITHUB.
@@ -90,24 +201,33 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh workflow run deploy.yml --ref "${{ github.ref_name }}"
-          echo "Déploiement demandé sur ${{ github.ref_name }}."
+          gh workflow run deploy.yml --ref main
+          echo "Déploiement demandé sur main."
 
-      - name: Signaler les compétitions à trier
-        run: |
-          # meets-candidates.json liste les compétitions organisées dans une
-          # commune réunionnaise que la règle du nom ne reconnaît pas. Elles ne
-          # sont PAS publiées tant qu'un humain ne les a pas validées : ce
-          # résumé sert à ne pas les oublier.
-          node -e "
-            const fs = require('node:fs');
-            const f = 'data/meets-candidates.json';
-            if (!fs.existsSync(f)) process.exit(0);
-            const { meets = [] } = JSON.parse(fs.readFileSync(f, 'utf8'));
-            if (meets.length === 0) {
-              console.log('Aucune compétition en attente de tri.');
-              process.exit(0);
-            }
-            console.log(meets.length + ' compétition(s) à vérifier à la main :');
-            for (const m of meets) console.log('  ' + m.date + '  ' + m.meetTown + ', ' + m.meetName);
-          " >> $GITHUB_STEP_SUMMARY
+      # meets-candidates.json liste les compétitions organisées dans une
+      # commune réunionnaise que la règle du nom ne reconnaît pas. Elles ne
+      # sont PAS publiées tant qu'un humain ne les a pas validées. Le résumé du
+      # workflow, seul signal jusqu'ici, ne se lisait que si l'on allait le
+      # chercher : une issue, elle, arrive par courriel.
+      - name: Tenir à jour l'issue des compétitions à trier
+        if: steps.decision.outputs.lancer == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROPRIETAIRE: ${{ github.repository_owner }}
+        run: bash .github/scripts/issue-a-trier.sh
+
+      # Marque cette version comme traitée, seulement une fois tout le reste
+      # réussi : un échec plus haut la fera retenter demain.
+      - name: Retenir l'empreinte traitée
+        if: steps.decision.outputs.lancer == 'true' && steps.empreinte.outputs.etag != ''
+        run: mkdir -p .cache && echo "${{ steps.empreinte.outputs.etag }}" > .cache/empreinte-traitee
+
+      - name: Enregistrer l'empreinte dans le cache
+        if: steps.decision.outputs.lancer == 'true' && steps.empreinte.outputs.etag != ''
+        uses: actions/cache/save@v4
+        # Une clé qui existe déjà (lancement à la main d'une version connue)
+        # n'est pas une erreur : GitHub refuse de l'écraser, et c'est très bien.
+        continue-on-error: true
+        with:
+          path: .cache/empreinte-traitee
+          key: opl-${{ steps.empreinte.outputs.etag }}

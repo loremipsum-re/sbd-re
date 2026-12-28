@@ -1,0 +1,59 @@
+# FICHIERS SENSIBLES : une pull request qui en touche un n'est JAMAIS fusionnée
+# automatiquement. Elle reçoit une relecture de Claude, puis attend l'auteur.
+#
+# Lu par .github/scripts/fichiers-sensibles.sh, lui-même appelé par
+# fusion-auto.yml et relecture-claude.yml : cette liste est la seule source.
+#
+# Une expression régulière étendue (grep -E) par ligne, comparée au chemin du
+# fichier depuis la racine du dépôt. Les lignes vides et celles qui commencent
+# par # sont ignorées.
+#
+# Le critère : un fichier dont une erreur ne se verrait PAS à la génération du
+# site, et coûterait cher. Le reste est couvert par verifier.yml.
+
+# Les workflows et cette liste elle-même. Une pull request qui pourrait
+# modifier les règles de fusion ne doit pas en profiter.
+^\.github/
+
+# L'API PHP : comptes, forum, modération, autorisation. Toute la sécurité de
+# la communauté vit dans ce code (docs/communaute.md), et verifier.yml ne fait
+# que charger chaque point d'entrée, sans base.
+^public/api/
+
+# Le schéma et les migrations MySQL, les scripts lancés en SSH chez OVH.
+^db/
+
+# Redirection HTTPS, réécritures, en-têtes de cache et accès aux dossiers.
+(^|/)\.htaccess$
+
+# LES DÉPENDANCES NE SONT PAS DANS CETTE LISTE, mais le script les traite à
+# part. package.json et package-lock.json changent à CHAQUE livraison, puisque
+# la version y monte (CLAUDE.md). Le script les déclare sensibles dès que
+# quelque chose d'autre que le numéro de version y change : un paquet ajouté
+# ou mis à jour s'exécute à chaque build, avec les droits du workflow.
+
+# Les scripts : update-data.mjs tourne avec le droit d'écrire dans le dépôt.
+^scripts/
+
+# Le CMS, qui écrit dans le dépôt depuis le navigateur.
+^public/admin/
+^src/pages/admin/
+
+# La configuration d'Astro, qui porte les redirections, et le middleware, qui
+# réécrit le HTML de toutes les pages.
+^astro\.config\.mjs$
+^src/middleware\.ts$
+
+# Le consentement : aucun script tiers ne se charge sans accord.
+^src/lib/consentement\.ts$
+
+# Ce que git ignore, ou comment il traite les fichiers. Une règle retirée de
+# .gitignore suffirait à publier db/config.php et son mot de passe MySQL.
+^\.gitignore$
+^\.gitattributes$
+
+# Les réglages et les skills de Claude Code, qui peuvent lui ouvrir des
+# commandes. CLAUDE.md, lui, n'y figure pas : presque chaque pull request le
+# met à jour (11 des 12 dernières, mesuré le 28 décembre 2026), et il ne
+# s'exécute nulle part.
+^\.claude/

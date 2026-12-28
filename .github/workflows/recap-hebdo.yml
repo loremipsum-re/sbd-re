@@ -1,0 +1,54 @@
+name: Récapitulatif hebdomadaire des scores
+
+# Chaque lundi, s'il y a eu de nouveaux scores depuis le dernier
+# récapitulatif, une issue les résume : compétitions, records battus,
+# nouveaux athlètes, résultats hors de l'île. GitHub l'envoie par courriel à
+# la personne assignée, le propriétaire du dépôt. Sans nouveau score, rien
+# n'est publié et aucun courriel ne part.
+#
+# Les données, elles, arrivent sur le site chaque jour (update-data.yml) :
+# ce récapitulatif sert à être prévenu, pas à publier.
+
+on:
+  schedule:
+    # Le lundi à 4 h UTC, soit 8 h à La Réunion (UTC+4).
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: recap-hebdo
+  cancel-in-progress: false
+
+jobs:
+  recapituler:
+    name: Résumer les nouveaux scores de la semaine
+    runs-on: ubuntu-latest
+
+    # Lecture seule sur le code : ce workflow ne commite rien. Il écrit
+    # seulement des issues.
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+      # Tout l'historique : le récapitulatif compare deux états des données.
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Le script reprend les fonctions de records du site, chargées par Vite.
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Publier le récapitulatif
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROPRIETAIRE: ${{ github.repository_owner }}
+        run: bash .github/scripts/recap-hebdo.sh
