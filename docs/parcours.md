@@ -1182,3 +1182,27 @@ workflow, la règle déjà rencontrée le 10 septembre. Trois conséquences :
 - La relecture de Claude passe par le jeton du workflow, et non par
   l'application GitHub de Claude : aucune application tierce à installer, et
   des droits limités à lire le code et commenter.
+
+## 16. Le téléphone d'abord, et Clarity enfin entier, 28 décembre 2026
+
+Le détail, chiffres avant et après, est dans
+[docs/audit-ux-telephone.md](audit-ux-telephone.md). Trois leçons.
+
+**Mesurer qui vient avant de choisir l'écran à auditer.** L'audit a commencé
+sur tablette. L'export Clarity de soixante jours a répondu ensuite : 90 % de
+téléphones, aucune tablette. L'ordre inverse aurait épargné un audit.
+
+**Clarity attendait un signal qu'on ne lui donnait pas.** Depuis le
+31 octobre 2025, une visite venue de l'Union européenne, La Réunion
+comprise, n'a de cookie que si le site transmet l'accord par
+`clarity('consentv2')`. Sans lui, chaque page reçoit un identifiant neuf :
+huit pages en une minute faisaient huit visiteurs. Le chargement après
+l'accord ne suffisait pas, il fallait aussi le dire. Le piège ne se voit pas
+hors d'Europe, où le navigateur d'essai trouvait ses cookies et une session
+continue.
+
+**Une règle d'octobre a cédé à la mesure.** Les bascules de /records/
+restaient ouvertes, comme navigation de la page. Sur téléphone, elles
+prenaient 399 px et repoussaient le premier record sous le premier écran,
+sur la page d'où l'on repartait le plus vite. Elles se replient désormais
+sous 40rem ; la navigation entre mouvements, elle, reste ouverte et collée.

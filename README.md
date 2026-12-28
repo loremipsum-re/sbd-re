@@ -398,6 +398,11 @@ Tant que rien n'est accepté, aucune requête ne part vers `clarity.ms` et aucun
 cookie n'est déposé. Le refus s'exerce en un clic et se révoque depuis
 `/confidentialite/`.
 
+Après l'accord, le site le transmet à Clarity par `clarity('consentv2')` :
+mesure accordée, stockage publicitaire refusé. Sans ce signal, Clarity compte
+chaque page d'un visiteur européen comme une nouvelle session. Un refus après
+coup efface ses cookies `_clck` et `_clsk`. Voir docs/audit-ux-telephone.md.
+
 Le choix s'enregistre par `enregistrerChoix()`, dans `src/lib/consentement.ts`,
 qu'appellent la bannière et `/confidentialite/`. La fonction émet l'événement
 `sbd:consentement`, que les deux écoutent pour se mettre à jour. Écrire la clé

@@ -22,6 +22,7 @@ par GitHub Actions.
 - [docs/forum.md](docs/forum.md) : le plan du forum, du fil, des notifications et du chat revu, préparé le 7 novembre 2026. Catégories proposées et questions ouvertes, rien de construit.
 - [docs/architecture.md](docs/architecture.md) : la forme d'ensemble du système, ses points fragiles classés, et les signaux qui imposeront de la revoir.
 - [docs/audit-sumi.md](docs/audit-sumi.md) : l'audit de design Sumi du 18 décembre 2026, 68/100. Feuille de route numérotée de 1 à 60, trois décisions à reconsidérer, motifs systémiques. Un commit qui corrige un constat cite son numéro.
+- [docs/audit-ux-telephone.md](docs/audit-ux-telephone.md) : l'audit UX du 28 décembre 2026, tablette puis téléphone, par un œil simulé et l'export Clarity de soixante jours. 90 % des visites viennent d'un téléphone, aucune d'une tablette. Constats T1 à T11 et C1, mesures avant et après.
 
 ## Attentes de travail
 
@@ -86,6 +87,12 @@ posé derrière une bannière, et la fonction `window.sbdChargerMesure()` n'est
 appelée qu'après acceptation. Avant de brancher quoi que ce soit d'externe,
 vérifier dans le navigateur qu'aucune requête ne part avant l'accord.
 
+**L'accord est transmis à Clarity** par `clarity('consentv2')`, dans
+`sbdChargerMesure()` : mesure accordée, stockage publicitaire refusé. Sans
+ce signal, Clarity traite une visite européenne sans cookie et compte chaque
+page comme une nouvelle session (docs/audit-ux-telephone.md, C1). Un refus
+après coup efface `_clck` et `_clsk` avant de recharger la page.
+
 Tout choix passe par `enregistrerChoix()` de `src/lib/consentement.ts`, jamais
 par une écriture directe de la clé `sbd-mesure`. La fonction émet
 `sbd:consentement`, qui garde la bannière et `/confidentialite/` d'accord entre
@@ -105,7 +112,7 @@ la mention « à compléter » tant que l'auteur ne les a pas fournis.
 |---|---|
 | `/` | Accueil : top 10 aux Dots, les Dots en chiffre dominant ; records battus dans l'année ; compétitions récentes |
 | `/classement/` | Les athlètes classés, en cartes, filtres et tri derrière le bouton « Filtres » |
-| `/records/` | Grille par sexe et équipement, catégories en lignes, et l'année de chaque record en cours. Sur téléphone, un mouvement à la fois (choix de l'auteur du 14 novembre 2026) : la commande Squat, DC, SDT, Total, collée sous l'en-tête, montre une ligne par catégorie ; boutons radio et `:has()`, sans script pour l'affichage, le choix lu et écrit dans l'adresse (`?mouvement=bench`). Dès 60rem, le tableau garde ses quatre colonnes |
+| `/records/` | Grille par sexe et équipement, catégories en lignes, et l'année de chaque record en cours. Sur téléphone, un mouvement à la fois (choix de l'auteur du 14 novembre 2026) : la commande Squat, DC, SDT, Total, collée sous l'en-tête, montre une ligne par catégorie ; boutons radio et `:has()`, sans script pour l'affichage, le choix lu et écrit dans l'adresse (`?mouvement=bench`). Dès 60rem, le tableau garde ses quatre colonnes. Sur téléphone, les filtres se replient et l'âge des records passe sous les grilles : le premier record est dans le premier écran (audit UX, T1) |
 | `/categories/` | Les catégories en pastilles avec leur effectif, les trois plus fournies de chaque sexe en jaune, puis `/categories/hommes/93/` et sa courbe du record |
 | `/competitions/` | Liste, puis `/competitions/<nom>/<date>/` et ses records battus ce jour-là. Trois médailles par compétition, aux trois meilleurs Dots du full power (choix de l'auteur du 12 novembre 2026) ; la place dans la catégorie reste en chiffres. Une compétition d'un seul mouvement n'a pas de médaille. La liste vit dans `components/ListeCompetitions.astro`, partagée avec les saisons et les communes |
 | `/saisons/`, `/saisons/<année>/` | Depuis le 12 novembre 2026. Une ligne par année, puis chaque saison : chiffres, les dix premiers aux Dots de l'année (`topDots(…, false)`, sans évolution, qui n'a pas de sens sur une seule année), records battus et toujours en cours, compétitions. Calculs dans `lib/saisons.ts` |
@@ -190,7 +197,9 @@ Points à ne pas casser :
   à droite. Tout changement s'y remesure sur les onze pages à barre.
 - **`replier`** range filtres et tri derrière le bouton « Filtres », qui compte
   les filtres actifs : `'toujours'` sur `/classement/`, `'telephone'` (sous
-  40rem) sur les compétitions et `/exterieur/`. `/categories/` n'a pas de barre,
+  40rem) sur les compétitions, `/exterieur/` et `/records/` (depuis le
+  28 décembre 2026 : ouverts, ses filtres prenaient 399 px du premier écran
+  d'un téléphone). `/categories/` n'a pas de barre,
   ses pastilles sont une navigation. **`feminin`** accorde l'état vide :
   « Aucune catégorie ». L'événement **`sbd:filtres`** prévient les commandes
   propres à une page, comme les bascules de `/records/`.
@@ -389,7 +398,9 @@ déjà pris, et Échap ferme d'abord la bulle qui a le focus ou le pointeur.
 **L'en-tête d'un membre connecté** porte, avec la cloche, le menu du compte
 (`lib/entete-compte.ts`) : espace, profil, notifications, réglages, avatar,
 déconnexion, et pour l'équipe la modération et ses signalements en attente
-(`data-droit-entete`). Un visiteur y trouve « Connexion », et le panneau
+(`data-droit-entete`). Un visiteur y trouve « Connexion », au filet et sans aplat comme le
+bouton « Chat » (audit UX, T2 : pleins, ils prenaient les premières
+fixations de chaque page), et le panneau
 du menu « Se connecter » ou « Créer un compte » : la classe `connecte`,
 posée sur `<html>` avant le premier dessin d'après le cookie lisible, les
 masque à un membre.
@@ -407,7 +418,8 @@ Une seule lecture par minute les nourrit, celle de la cloche
 allume aussi le point rouge du bouton « Chat ». **La carte « Nouveau sur
 sbd.re »** (`components/Nouveautes.astro`) lit le journal : toute entrée
 `fonction` qui porte une version s'y annonce par son titre, une fois par
-visiteur. Un titre de journal doit donc se lire seul.
+visiteur : montrée sur une page, elle est vue, et ne suit pas sur la
+suivante. Un titre de journal doit donc se lire seul.
 
 **L'en-tête est collante, deux conséquences sur les ancres.** Une ancre de
 retour en haut ne doit jamais viser un élément collant : sa boîte étant déjà en
@@ -687,6 +699,11 @@ $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";"
 - **Les visites par catégorie, relevées dans Clarity.** Les catégories mises
   en avant sur `/categories/` sont aujourd'hui les plus fournies. Dès que
   l'auteur fournit les visites, changer le critère de `plusFournies()`.
+  L'export du 28 décembre 2026 donne au plus trois visites par catégorie
+  en soixante jours : trop peu.
+- **Les cookies tiers de Clarity.** Accordé, Clarity pose aussi `MUID` sur
+  `.bing.com` et `.clarity.ms`, que /confidentialite/ ne nomme pas. Texte
+  légal : à trancher par l'auteur (docs/audit-ux-telephone.md).
 - **Des définitions pour le lexique** : FA/PL, DC/BP, FFForce, IPF, EPF,
   fédération, invité, médaille, faute de source dans le dépôt.
 - **Un essai sur un vrai iPhone** : le zoom des champs, le toucher des termes
