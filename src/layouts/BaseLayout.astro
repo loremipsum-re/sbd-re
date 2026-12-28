@@ -786,7 +786,11 @@ const courant = (href: string) =>
   }
 
   /* « Se connecter », pour un visiteur : le gabarit des boutons de la
-     barre, l'aplat d'accent sous son filet. */
+     barre, au filet d'accent, SANS APLAT depuis le 28 décembre 2026. Plein,
+     il était parmi les trois premiers points fixés par l'œil simulé sur
+     toutes les pages, à 390 comme à 820 px, devant le contenu (audit UX,
+     docs/audit-ux-telephone.md, T2 ; audit Sumi, n° 42). L'aplat revient
+     au survol et au focus, qui disent « ceci s'active ». */
   .lien-connexion {
     display: inline-flex;
     align-items: center;
@@ -795,8 +799,8 @@ const courant = (href: string) =>
     padding: 0 var(--space-3);
     border: 2px solid var(--accent);
     border-radius: var(--radius);
-    background: var(--accent-fill);
-    color: var(--on-accent);
+    background: transparent;
+    color: var(--accent);
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
@@ -804,8 +808,8 @@ const courant = (href: string) =>
 
   .lien-connexion:hover,
   .lien-connexion:focus-visible {
-    background: transparent;
-    color: var(--accent);
+    background: var(--accent-fill);
+    color: var(--on-accent);
   }
 
   html.connecte .lien-connexion,
