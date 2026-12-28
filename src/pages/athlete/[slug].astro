@@ -109,6 +109,32 @@ const meilleures = {
 };
 
 const dernier = historique[historique.length - 1];
+/*
+ * L'ÉQUIPEMENT D'UNE MEILLEURE BARRE, quand il n'est pas celui du badge.
+ * Le badge dit l'équipement de la dernière compétition ; les meilleures
+ * barres sont celles de toute la carrière, raw et équipé confondus. Une
+ * fiche affichait ainsi un développé couché de 220 kg, soulevé en
+ * combinaison en 2018, sous le badge « Raw » (audit Sumi, n° 15 ; audit UX
+ * du 28 décembre 2026, T6). Les chiffres ne changent pas : la barre dit
+ * seulement d'où elle vient, « en équipé », quand ce n'est pas l'équipement
+ * du badge. Sur une égalité, l'équipement du badge l'emporte.
+ */
+const groupeBadge = dernier ? equipmentGroup(dernier.equipment) : null;
+const CHAMP_BARRE = { squat: 'bestSquatKg', bench: 'bestBenchKg', deadlift: 'bestDeadliftKg' } as const;
+const equipementDifferent = (lignesBarre: Result[]): string | null => {
+  if (lignesBarre.length === 0 || groupeBadge === null) return null;
+  if (lignesBarre.some((r) => equipmentGroup(r.equipment) === groupeBadge)) return null;
+  return equipmentLabel(equipmentGroup(lignesBarre[0].equipment)).toLowerCase();
+};
+const equipementBarre = Object.fromEntries(
+  (Object.keys(CHAMP_BARRE) as (keyof typeof CHAMP_BARRE)[]).map((m) => [
+    m,
+    meilleures[m] ? equipementDifferent(historique.filter((r) => r[CHAMP_BARRE[m]] === meilleures[m])) : null,
+  ]),
+) as Record<keyof typeof CHAMP_BARRE, string | null>;
+const equipementTotal = meilleurTotal
+  ? equipementDifferent(fullPower.filter((r) => r.totalKg === meilleurTotal.totalKg))
+  : null;
 const meets = new Set(historique.map((r) => `${r.date}|${r.meetName}`)).size;
 
 /** Une barre est-elle le record en cours de sa catégorie ? */
@@ -418,6 +444,7 @@ const description =
         <dd class="num">
           {meilleures.squat ? nombre(meilleures.squat) : '—'}
           {meilleures.squat ? <span class="unite">kg</span> : null}
+          {equipementBarre.squat && <span class="equipement-barre">en {equipementBarre.squat}</span>}
         </dd>
       </div>
       <div>
@@ -428,6 +455,7 @@ const description =
         <dd class="num">
           {meilleures.bench ? nombre(meilleures.bench) : '—'}
           {meilleures.bench ? <span class="unite">kg</span> : null}
+          {equipementBarre.bench && <span class="equipement-barre">en {equipementBarre.bench}</span>}
         </dd>
       </div>
       <div>
@@ -438,6 +466,7 @@ const description =
         <dd class="num">
           {meilleures.deadlift ? nombre(meilleures.deadlift) : '—'}
           {meilleures.deadlift ? <span class="unite">kg</span> : null}
+          {equipementBarre.deadlift && <span class="equipement-barre">en {equipementBarre.deadlift}</span>}
         </dd>
       </div>
       <div class="cumul">
@@ -445,6 +474,7 @@ const description =
         <dd class="num">
           {meilleurTotal ? nombre(meilleurTotal.totalKg) : '—'}
           {meilleurTotal && <span class="unite">kg</span>}
+          {equipementTotal && <span class="equipement-barre">en {equipementTotal}</span>}
         </dd>
       </div>
     </dl>
@@ -994,6 +1024,16 @@ const description =
       padding-left: var(--space-6);
       border-left: 1px solid var(--border);
     }
+  }
+
+  /* « en équipé » sous une meilleure barre qui ne vient pas de l'équipement
+     du badge : sur sa propre ligne, au corps du texte. */
+  .equipement-barre {
+    display: block;
+    font-family: var(--font-body);
+    font-size: var(--step--1);
+    font-weight: 600;
+    color: var(--muted);
   }
 
   .unite {
