@@ -424,8 +424,12 @@ const aDeuxSeries = locaux.length > 0 && exterieurs.length > 0;
       </p>
 
       <figcaption>
+        {/* La meilleure marque dit où elle a été faite quand c'est hors de l'île :
+            « Meilleure marque 812,5 kg » voisinait avec « Meilleur total
+            807,5 » en haut de fiche, sans dire pourquoi (audit UX du
+            28 décembre 2026, T6). Le total du haut ne compte que l'île. */}
         {legende} sur {tries.length} compétition{tries.length > 1 ? 's' : ''}. Meilleure
-        marque {kg(max)}.
+        marque {kg(max)}{meilleurPoint?.exterieur && ', hors de La Réunion'}.
         {aDeuxSeries && (
           <>
             {' '}Les points gris désignent des compétitions disputées hors de La Réunion,

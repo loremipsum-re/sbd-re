@@ -50,6 +50,14 @@ export const LIBELLES_NATURE: Record<NatureEntree, string> = {
 export const JOURNAL: readonly EntreeJournal[] = [
   {
     date: '2026-12-28',
+    nature: 'visuel',
+    version: '1.23.1',
+    titre: 'Les records plus vite sur téléphone',
+    texte:
+      "Sur téléphone, la page des records montre ses premières lignes dès l'arrivée : les filtres se rangent derrière le bouton « Filtres », et l'âge des records passe sous les grilles. L'accueil propose « Me situer » à côté du classement, et les boutons « Connexion » et « Chat » se font plus discrets. Sur une fiche, une meilleure barre soulevée en équipé le dit, et la carte des nouveautés ne suit plus d'une page à l'autre.",
+  },
+  {
+    date: '2026-12-28',
     nature: 'fonction',
     version: '1.23.0',
     titre: 'Les résultats arrivent chaque jour',

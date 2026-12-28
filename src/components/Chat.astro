@@ -426,6 +426,12 @@ const salons = [
 
   /* Le gabarit des autres boutons flottants (BaseLayout, BoutonSuggestion),
      avec son mot : une icône seule demanderait de deviner. */
+  /* AU FILET, SANS APLAT, depuis le 28 décembre 2026 : jaune plein, il
+     était fixé par l'œil simulé sur 6 pages sur 9 avant le contenu (audit
+     UX, T2). Le fond reste opaque, le bouton flotte sur du texte. Le filet
+     prend --accent, l'accent de texte, mesuré à 3:1 au moins sur le fond
+     dans les deux thèmes ; --accent-fill, plus clair en thème clair, n'y
+     suffirait pas. */
   .lanceur-chat {
     position: fixed;
     right: var(--space-4);
@@ -436,10 +442,10 @@ const salons = [
     gap: var(--space-2);
     min-height: 2.75rem;
     padding: 0 var(--space-4);
-    border: 2px solid var(--accent-fill);
+    border: 2px solid var(--accent);
     border-radius: 999px;
-    background: var(--accent-fill);
-    color: var(--on-accent);
+    background: var(--bg);
+    color: var(--accent);
     font: inherit;
     font-size: var(--step--1);
     font-weight: 700;
@@ -451,8 +457,9 @@ const salons = [
      ailleurs : plus clair en sombre, plus foncé en clair. */
   .lanceur-chat:hover,
   .lanceur-chat:focus-visible {
-    border-color: var(--accent-fill-hover);
-    background: var(--accent-fill-hover);
+    border-color: var(--accent-fill);
+    background: var(--accent-fill);
+    color: var(--on-accent);
   }
 
   .lanceur-chat[hidden] {
@@ -461,7 +468,7 @@ const salons = [
 
   /* Le petit cercle des nouveaux messages, demandé rouge par l'auteur : le
      jeton --danger, mesuré (tokens.css), saumon en sombre, rouge en clair,
-     détouré du fond pour se détacher du bouton jaune. */
+     détouré du fond pour se détacher du filet jaune du bouton. */
   .point-chat {
     position: absolute;
     top: -0.25rem;
