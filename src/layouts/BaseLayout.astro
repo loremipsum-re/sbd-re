@@ -216,6 +216,19 @@ const courant = (href: string) =>
       aucun cookie n'est déposé. C'est ce que le RGPD et la doctrine de la CNIL
       exigent pour un outil qui enregistre les sessions et transmet les données
       à un tiers.
+
+      LE CONSENTEMENT EST DIT À CLARITY, par « consentv2 », depuis le
+      28 décembre 2026. Depuis le 31 octobre 2025, pour une visite venue de
+      l'Union européenne, La Réunion comprise, Clarity attend ce signal : sans
+      lui, il ne pose aucun cookie et donne un identifiant neuf à chaque page
+      vue. Mesuré dans l'export de soixante jours : un visiteur qui ouvrait
+      huit pages en une minute comptait pour huit sessions de huit personnes,
+      et 37 des 49 sessions « venues du site » n'avaient qu'une page. La
+      fonction n'étant appelée qu'après « Accepter », la mesure est accordée ;
+      le stockage publicitaire reste refusé, l'accord ne portant que sur la
+      mesure. L'appel entre dans la file d'attente posée par le chargeur,
+      avant même l'arrivée du script. Ce commentaire vit hors du script, qui
+      est recopié dans chaque page.
     */}
     {!prive && <script is:inline define:vars={{ CLARITY_ID }}>
       window.sbdChargerMesure = function () {
@@ -233,6 +246,8 @@ const courant = (href: string) =>
           y = l.getElementsByTagName(r)[0];
           y.parentNode.insertBefore(t, y);
         })(window, document, 'clarity', 'script', CLARITY_ID);
+
+        window.clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: 'granted' });
       };
 
       try {

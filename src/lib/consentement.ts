@@ -35,6 +35,19 @@ export function lireChoix(): Choix | null {
   }
 }
 
+/** Les cookies que Clarity pose sur le domaine du site, une fois accordé. */
+const COOKIES_MESURE = ['_clck', '_clsk'];
+
+function effacerCookiesMesure(): void {
+  // Posés sur « .sbd.re » ; sans domaine, la variante de l'hôte exact.
+  const domaine = location.hostname.replace(/^www\./, '');
+  for (const nom of COOKIES_MESURE) {
+    for (const portee of [`; domain=.${domaine}`, '']) {
+      document.cookie = `${nom}=; Max-Age=0; path=/${portee}`;
+    }
+  }
+}
+
 export function enregistrerChoix(choix: Choix): void {
   try {
     localStorage.setItem(CLE, choix);
@@ -51,7 +64,15 @@ export function enregistrerChoix(choix: Choix): void {
      * Un refus après coup doit produire un effet immédiat. Le script déjà
      * chargé ne peut pas être « déchargé » proprement : on recharge donc la
      * page, ce qui repart d'un contexte sans mesure.
+     *
+     * LES COOKIES DE CLARITY PARTENT AVEC, depuis le 28 décembre 2026.
+     * Depuis qu'il reçoit l'accord (BaseLayout, « consentv2 »), Clarity pose
+     * `_clck` et `_clsk` sur le domaine du site ; la page rechargée ne les
+     * lit plus, mais ils restaient. Le retrait est fait ici, à la main et
+     * tout de suite : `clarity('consent', false)`, qui les efface aussi,
+     * travaille de façon asynchrone et ne finirait pas avant le rechargement.
      */
+    effacerCookiesMesure();
     location.reload();
     return;
   }
