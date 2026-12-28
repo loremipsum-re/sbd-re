@@ -1,0 +1,125 @@
+name: Relecture par Claude
+
+# Une pull request qui touche un fichier sensible (.github/fichiers-sensibles.txt)
+# n'est jamais fusionnée automatiquement. Avant que l'auteur la fusionne à la
+# main, Claude la relit et commente, en français, ce qui mérite son attention :
+# autorisation du code PHP, injections, secrets, consentement, droits des
+# workflows. Les autres pull requests ne sont pas relues : elles partent
+# seules, et la relecture coûterait sans rien décider.
+#
+# PRÉREQUIS : le secret ANTHROPIC_API_KEY, une clé créée sur
+# platform.claude.com. Sans lui, la relecture est sautée sans erreur.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# Deux envois rapprochés : seule la relecture du dernier compte.
+concurrency:
+  group: relecture-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  trier:
+    name: Chercher des fichiers sensibles
+    # Ni brouillon, ni fork : un fork ne reçoit pas les secrets, et un
+    # brouillon sera relu quand il sera marqué prêt.
+    if: >-
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      sensibles: ${{ steps.liste.outputs.sensibles }}
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Lister les fichiers sensibles touchés
+        id: liste
+        run: |
+          LISTE=$(bash .github/scripts/fichiers-sensibles.sh \
+            "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}")
+          if [ -n "$LISTE" ]; then
+            echo "sensibles=true" >> "$GITHUB_OUTPUT"
+            { echo "Fichiers sensibles touchés :"; printf '%s\n' "$LISTE"; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "sensibles=false" >> "$GITHUB_OUTPUT"
+            echo "Aucun fichier sensible : pas de relecture." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  relire:
+    name: Relire la pull request
+    needs: trier
+    if: needs.trier.outputs.sensibles == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    # GitHub interdit de lire un secret dans une condition : on passe par une
+    # variable qui dit seulement s'il existe.
+    env:
+      CLE_PRESENTE: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - name: Signaler l'absence de clé
+        if: env.CLE_PRESENTE != 'true'
+        run: |
+          echo "Secret ANTHROPIC_API_KEY absent : relecture sautée." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Récupérer le dépôt
+        if: env.CLE_PRESENTE == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      # Le jeton du workflow, et non l'application GitHub de Claude : aucune
+      # application tierce à installer sur le compte, et les droits se limitent
+      # à ceux déclarés plus haut, lire le code et commenter.
+      - name: Relecture
+        if: env.CLE_PRESENTE == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
+          use_sticky_comment: true
+          prompt: |
+            DÉPÔT : ${{ github.repository }}
+            PULL REQUEST : ${{ github.event.pull_request.number }}
+
+            Tu relis une pull request de sbd.re qui touche des fichiers
+            sensibles. Elle ne sera pas fusionnée automatiquement : l'auteur
+            lira ta relecture avant de décider. Il est développeur WordPress,
+            à l'aise avec le web, moins avec PHP côté sécurité, Node et la CI.
+
+            Lis d'abord CLAUDE.md, puis docs/communaute.md (le modèle de
+            sécurité qui remplace les politiques RLS), puis
+            .github/fichiers-sensibles.txt pour savoir pourquoi chaque fichier
+            est jugé sensible. Ensuite, lis le diff (gh pr diff).
+
+            Concentre-toi sur ce que les vérifications automatiques ne voient
+            pas :
+            - l'autorisation dans le PHP : chaque geste exige-t-il le bon rang
+              (lib/autorisation.php) ? un inconnu peut-il modifier le
+              classement, un profil, un message ?
+            - les injections SQL, et le sql_mode imposé à chaque connexion ;
+            - l'échappement à l'affichage (XSS), les jetons anti-CSRF ;
+            - require_once et non require pour une bibliothèque ;
+            - un secret, un mot de passe ou une donnée personnelle versionnés ;
+            - un script tiers chargé sans consentement ;
+            - les droits d'un workflow, un secret exposé, du code de la pull
+              request exécuté avec des droits d'écriture ;
+            - une dépendance ajoutée ou changée : est-elle connue et justifiée ?
+
+            Pour chaque problème réel, un commentaire en ligne sur la ligne
+            concernée. Puis un commentaire de synthèse qui commence par
+            « Rien de bloquant », « À vérifier » ou « Bloquant », explique
+            chaque point en une ou deux phrases simples, et dit quoi faire.
+            N'invente pas de problème pour avoir quelque chose à dire. En
+            français, sans tirets longs.
+          claude_args: |
+            --max-turns 40
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"

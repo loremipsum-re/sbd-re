@@ -10,9 +10,16 @@ name: Vérifier une pull request
 #
 # Il ne touche jamais au serveur : ni secret, ni dépôt de fichiers. Il ne fait
 # que construire le site dans la machine jetable de GitHub, puis la jeter.
+#
+# Une vérification réussie déclenche aussi fusion-auto.yml, qui fusionne la
+# pull request si elle ne touche aucun fichier sensible.
 on:
   pull_request:
     branches: [main]
+    # Les trois premiers sont ceux par défaut. ready_for_review fait vérifier
+    # un brouillon au moment où il devient prêt : c'est cette vérification
+    # qui peut alors le fusionner.
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 # Deux envois rapprochés sur la même branche : seule la dernière vérification

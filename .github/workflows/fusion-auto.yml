@@ -1,0 +1,63 @@
+name: Fusion automatique d'une pull request
+
+# QUAND « VÉRIFIER UNE PULL REQUEST » PASSE AU VERT, ce workflow décide si la
+# pull request peut partir seule. Elle part si TOUT est vrai :
+#
+#   - elle vient de ce dépôt, pas d'un fork, et de son propriétaire ;
+#   - elle n'est pas un brouillon et ne porte pas l'étiquette pas-de-fusion-auto ;
+#   - le commit vérifié est encore le dernier de la branche ;
+#   - elle ne touche aucun fichier de .github/fichiers-sensibles.txt.
+#
+# Sinon, elle attend une fusion à la main. Une pull request qui touche un
+# fichier sensible reçoit en plus la relecture de Claude (relecture-claude.yml).
+#
+# POURQUOI `workflow_run` ET NON `pull_request`. Un workflow déclenché par
+# `workflow_run` est TOUJOURS lu dans main, jamais dans la branche proposée.
+# Une pull request ne peut donc pas réécrire les règles qui la jugent. Il
+# s'exécute avec les droits d'écriture, d'où la règle d'or : il ne lance
+# jamais le code de la pull request, il le compare seulement.
+
+on:
+  workflow_run:
+    workflows: ["Vérifier une pull request"]
+    types: [completed]
+
+concurrency:
+  group: fusion-auto
+  cancel-in-progress: false
+
+jobs:
+  fusionner:
+    name: Fusionner si tout est en ordre
+    # Seulement après une vérification réussie, lancée par une pull request
+    # de ce dépôt.
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+
+    # contents      : fusionner, supprimer la branche
+    # pull-requests : commenter, poser une étiquette
+    # issues        : créer l'étiquette si elle n'existe pas
+    # actions       : déclencher le déploiement
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+
+    steps:
+      # main, et non la branche proposée : voir plus haut.
+      - name: Récupérer main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Décider et fusionner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          DEPOT: ${{ github.repository }}
+          PROPRIETAIRE: ${{ github.repository_owner }}
+        run: bash .github/scripts/fusion-auto.sh
