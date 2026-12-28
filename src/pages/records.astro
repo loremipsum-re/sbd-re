@@ -136,6 +136,14 @@ const recordDe = (lift: LiftKey, sex: Sex, categorie: string, equipement: Equipm
       COÛT MESURÉ le 28 octobre 2026 : la première grille descend de 78 px à
       1 280 px, où les colonnes partagent la hauteur du chapeau, et de 140 px
       à 375 px, les pastilles y regagnant une ligne.
+
+      SUR TÉLÉPHONE, L'ÂGE DES RECORDS PASSE SOUS LES GRILLES, depuis le
+      28 décembre 2026. Clarity, sur soixante jours : 90 % des visites
+      viennent d'un téléphone, et /records/ est la page d'où l'on repart le
+      plus vite (4 s en médiane, 65 % de sessions sans un clic). Le premier
+      record y tombait à 1 159 px, sous le premier écran de 844. La figure
+      est rendue deux fois, une seule se montre : en haut dès 40rem, en bas
+      dessous. `display: none` retire l'autre de l'arbre d'accessibilité.
     */}
     <header class="entete-page entete-records">
       <h1>Records de La Réunion</h1>
@@ -160,7 +168,9 @@ const recordDe = (lift: LiftKey, sex: Sex, categorie: string, equipement: Equipm
           <Terme cle="equipped">équipé</Terme>.
         </span>
       </p>
-      <AnneesRecords />
+      <div class="annees-haut">
+        <AnneesRecords />
+      </div>
     </header>
 
     {/*
@@ -189,12 +199,25 @@ const recordDe = (lift: LiftKey, sex: Sex, categorie: string, equipement: Equipm
       </Repli>
     </div>
 
+    {/*
+      LES FILTRES SE REPLIENT SOUS 40rem, depuis le 28 décembre 2026. Ouverts,
+      ils prenaient 399 px du premier écran d'un téléphone. Repliés, restent la
+      recherche, le bouton « Filtres » qui compte les filtres actifs, et une
+      étiquette par filtre actif : qui arrive sur `?categorie=66` voit
+      « −66 kg » au-dessus de la grille. Les filtres servent vraiment, Clarity
+      a relevé des sessions de 14 à 42 clics sur cette page, d'où un seul
+      toucher pour les rouvrir. Écart à la règle d'octobre, qui laissait ces
+      bascules ouvertes comme navigation de la page : la navigation entre
+      mouvements reste ouverte et collée, c'est la commande Squat, DC, SDT,
+      Total.
+    */}
     <InteractiveTable
       recherche="Nom d'athlète, catégorie…"
       singulier="catégorie"
       pluriel="catégories"
       feminin
       total={totalLignes}
+      replier="telephone"
     >
       {/*
         TROIS FILTRES, ET LA PAGE RESTE ENTIÈRE PAR DÉFAUT. Les cent quatre
@@ -387,6 +410,10 @@ const recordDe = (lift: LiftKey, sex: Sex, categorie: string, equipement: Equipm
       }
     </InteractiveTable>
 
+    <div class="annees-bas">
+      <AnneesRecords />
+    </div>
+
     <p class="note">
       <span data-explication>
         Le développé couché tient compte des compétitions dédiées à ce
@@ -515,6 +542,26 @@ const recordDe = (lift: LiftKey, sex: Sex, categorie: string, equipement: Equipm
 
     .entete-records .chapeau {
       margin-bottom: 0;
+    }
+  }
+
+  /* L'âge des records : sous les grilles sur téléphone, dans l'en-tête
+     au-delà (voir l'en-tête de la page). */
+  .annees-haut {
+    display: none;
+  }
+
+  .annees-bas {
+    margin-bottom: var(--ecart-section);
+  }
+
+  @media (min-width: 40rem) {
+    .annees-haut {
+      display: block;
+    }
+
+    .annees-bas {
+      display: none;
     }
   }
 
