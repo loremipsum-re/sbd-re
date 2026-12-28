@@ -48,7 +48,7 @@ ou aux points Dots. Les [records de La Réunion](/records/) se lisent par sexe,
 par équipement et par catégorie de poids.
 
 Chaque athlète a sa fiche, chaque compétition sa page. Les résultats viennent
-d'OpenPowerlifting et se mettent à jour chaque mois. Les compétitions
+d'OpenPowerlifting et se mettent à jour chaque jour. Les compétitions
 disputées hors de l'île figurent sur la page [Hors de l'île](/exterieur/).
 
 Depuis le 7 novembre 2026, une [communauté](/communaute/) complète le site,

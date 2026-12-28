@@ -18,17 +18,13 @@
  * résultats hors de l'île ne vont qu'à /exterieur/ et aux fiches. Le nombre de
  * classés vient de meilleurTotalParAthlete, la fonction même du classement.
  *
- * LE RYTHME est celui de .github/workflows/update-data.yml : le 1er de chaque
- * mois. AUCUNE HEURE N'EST CITÉE. La tâche est prévue à 4 h UTC, mais GitHub
- * retarde les tâches planifiées : celle du 1er octobre 2026 a commité à
- * 10 h 49 UTC.
+ * LE RYTHME est celui de .github/workflows/update-data.yml : chaque jour
+ * depuis le 28 décembre 2026, le 1er de chaque mois auparavant. AUCUNE HEURE
+ * N'EST CITÉE. La tâche est prévue à 4 h UTC, mais GitHub retarde les tâches
+ * planifiées : celle du 1er octobre 2026 a commité à 10 h 49 UTC.
  *
- * LE RYTHME EST ÉCRIT POUR LA SÉLECTION, PAS POUR LES RÉSULTATS HORS DE L'ÎLE.
- * Le workflow ne commite que src/data/results.json et
- * data/meets-candidates.json : results-exterieur.json est recalculé sans être
- * commité, et les tâches des 1er septembre et 1er octobre 2026 ne l'ont pas
- * touché. Tant que cela dure, l'infographie ne promet aucune fréquence pour
- * ces résultats.
+ * Le rythme vaut aussi pour les résultats hors de l'île : le workflow commite
+ * results-exterieur.json depuis le 24 octobre 2026 (docs/parcours.md, 3).
  */
 import Icone from '../Icone.astro';
 import Infographie from './Infographie.astro';
@@ -150,8 +146,8 @@ const destinations: Destination[] = [
         résultats de compétitions de force athlétique du monde entier.
       </p>
       <p class="rythme" data-explication>
-        Le 1<sup>er</sup> de chaque mois, une tâche automatique télécharge ce
-        fichier et refait la sélection.
+        Chaque matin, une tâche automatique regarde si ce fichier a changé, et
+        refait alors la sélection.
       </p>
     </li>
 

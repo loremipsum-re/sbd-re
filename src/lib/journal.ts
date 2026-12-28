@@ -15,9 +15,9 @@
  * connaît ni le code ni le vocabulaire du métier : ce qu'il peut faire
  * maintenant, ou ce qui s'affiche autrement.
  *
- * LES DONNÉES NE FIGURENT PAS ICI. Elles se régénèrent toute seules le 1er de
- * chaque mois, et la page affiche leur étendue réelle, calculée au moment de la
- * génération. Un journal tenu à la main sur ce point mentirait un jour ou
+ * LES DONNÉES NE FIGURENT PAS ICI. Elles se régénèrent toutes seules chaque
+ * jour où la source change, et la page affiche leur étendue réelle, calculée au
+ * moment de la génération. Un journal tenu à la main sur ce point mentirait un jour ou
  * l'autre.
  */
 
@@ -48,6 +48,14 @@ export const LIBELLES_NATURE: Record<NatureEntree, string> = {
 };
 
 export const JOURNAL: readonly EntreeJournal[] = [
+  {
+    date: '2026-12-28',
+    nature: 'fonction',
+    version: '1.23.0',
+    titre: 'Les résultats arrivent chaque jour',
+    texte:
+      "Chaque matin, le site regarde si OpenPowerlifting a publié de nouveaux résultats, et se met à jour dès qu'il y en a. Une compétition apparaît au plus tard le lendemain de sa publication, au lieu d'attendre le début du mois suivant. Les résultats obtenus hors de l'île suivent le même rythme.",
+  },
   {
     date: '2026-12-24',
     nature: 'fonction',

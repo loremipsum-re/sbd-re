@@ -9,8 +9,8 @@ Un résultat faux se corrige chez OpenPowerlifting, la source de tous les
 résultats du site. La demande doit contenir un lien vers le résultat officiel,
 de préférence publié par la fédération.
 
-Le site régénère ses données le 1er de chaque mois. Une correction acceptée à
-la source apparaît à la mise à jour suivante.
+Le site vérifie ses données chaque matin. Une correction acceptée à la source
+apparaît au plus tard le lendemain de sa publication par OpenPowerlifting.
 
 ## Vérifier la fiche OpenPowerlifting
 

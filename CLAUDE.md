@@ -10,7 +10,7 @@ La Réunion, en ligne sur <https://sbd.re>, dépôt
 <https://github.com/loremipsum-re/sbd-re>.
 
 Astro en sortie statique, TypeScript, CSS écrit à la main. Données publiques
-d'OpenPowerlifting régénérées chaque mois. Hébergement mutualisé OVH alimenté
+d'OpenPowerlifting vérifiées chaque jour. Hébergement mutualisé OVH alimenté
 par GitHub Actions.
 
 **À lire avant toute modification structurante :**
@@ -43,6 +43,33 @@ d'intégration continue.
   `npm version 1.2.0 --no-git-tag-version`, qui met à jour `package.json` et
   `package-lock.json` sans créer d'étiquette git. Le pied de page affiche v1.2
   tant que le troisième chiffre vaut zéro.
+
+## Automatisations GitHub
+
+Depuis le 28 décembre 2026 (README, « Automatisations » ; docs/parcours.md,
+section 15) :
+
+- **Une pull request part seule** dès que `verifier.yml` passe au vert, si
+  elle ne touche aucun fichier de `.github/fichiers-sensibles.txt` :
+  fusion, puis déploiement. **Une pull request pas encore prête s'ouvre donc
+  en brouillon**, sans quoi elle est en ligne quelques minutes plus tard.
+- Une pull request qui touche un fichier sensible est relue par Claude
+  (`relecture-claude.yml`) et attend l'auteur. Un nouveau type de fichier
+  dont une erreur ne se verrait pas à la génération (PHP, configuration
+  serveur, script lancé par un workflow) **s'ajoute à cette liste dans la
+  même pull request**.
+- `package.json` n'est sensible qu'au-delà du numéro de version : monter
+  la version ne bloque pas la fusion, changer une dépendance si.
+- Les données se vérifient **chaque jour** (`update-data.yml`), par
+  l'empreinte ETag du fichier d'OpenPowerlifting. Un fichier ajouté à
+  `scripts/update-data.mjs` s'ajoute le même jour à la liste `FICHIERS` du
+  workflow, et à `scripts/recap-scores.mjs` s'il porte des résultats.
+- Le récapitulatif des nouveaux scores part le lundi en issue
+  (`recap-hebdo.yml`), assignée au propriétaire, que GitHub prévient par
+  courriel. `recap-scores.mjs` reprend `recordsPour()` du site par
+  `runnerImport` de Vite : un record se définit à un seul endroit.
+- Une action faite avec `GITHUB_TOKEN` ne déclenche aucun autre workflow :
+  tout workflow qui commite ou fusionne lance lui-même `deploy.yml`.
 
 ## Règles de contenu du site
 
@@ -97,7 +124,7 @@ la mention « à compléter » tant que l'auteur ne les a pas fournis.
 | `/confidentialite/`, `/mentions-legales/` | Pages légales |
 
 **Aucun effectif n'est écrit ici**, et c'est volontaire : les données sont
-régénérées chaque mois, si bien qu'un nombre cité dans un document est périmé à
+régénérées chaque jour où la source change, si bien qu'un nombre cité dans un document est périmé à
 la première mise à jour. Trois chiffres l'étaient déjà. `npm run build` annonce
 le nombre de pages, et la page de classement affiche son effectif.
 
@@ -606,6 +633,7 @@ npm run data:update   # régénère les données depuis OpenPowerlifting
 npm run data:explore  # diagnostic du dump, ne produit rien
 npm run fonts:update  # retélécharge les polices auto-hébergées
 npm run clarity:relever # relève la veille dans Clarity, à lancer chaque jour
+node scripts/recap-scores.mjs --depuis <commit> # nouveaux scores depuis un commit
 node scripts/generer-carte-ile.mjs # redessine la carte de l'île depuis l'IGN
 ```
 

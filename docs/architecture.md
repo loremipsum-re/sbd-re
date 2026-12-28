@@ -15,7 +15,7 @@ décisions dans [parcours.md](parcours.md), la future partie communauté dans
 **Fonctions**
 
 - Publier classements, records, fiches d'athlètes et compétitions à partir
-  d'OpenPowerlifting, remis à jour chaque mois sans intervention.
+  d'OpenPowerlifting, remis à jour chaque jour sans intervention.
 - Publier du contenu éditorial sans toucher au code : actualités, salles,
   compléments aux fiches, partenaires.
 - Recevoir les demandes de partenariat.
@@ -75,7 +75,7 @@ Trois flux indépendants alimentent le même dépôt : les données, le contenu
 | Choix | Ce qu'il apporte | Ce qu'il coûte |
 |---|---|---|
 | **Site statique généré par Astro** | Rapide, rien à attaquer côté serveur pour le classement officiel, un hébergement simple suffit. | Chaque modification passe par un build et un déploiement, soit 2 à 3 minutes. Une liste longue produit une page lourde. |
-| **Données figées dans le dépôt** | `results.json`, 564 Ko pour 1 221 résultats : versionné, build reproductible, aucune base. | Mise à jour mensuelle seulement. Le script dépend du format du dump. |
+| **Données figées dans le dépôt** | `results.json`, 564 Ko pour 1 221 résultats : versionné, build reproductible, aucune base. | Mise à jour quotidienne, pas en temps réel. Le script dépend du format du dump. |
 | **CMS git (Sveltia)** | Aucune base ni back-office à héberger. Chaque modification est versionnée et réversible. | Le jeton GitHub stocké dans le navigateur de l'auteur donne le droit d'écrire sur le site. |
 | **API PHP sur la même origine** | Aucune clé dans le navigateur, un cookie de session suffit. | Toute l'autorisation vit dans le code PHP. MySQL ne se teste pas en local. |
 | **Aucune bibliothèque côté client** | 3 fichiers JavaScript, 33 Ko, plus de courts scripts dans les pages : 3 Ko sur `/classement/`. | Tableaux interactifs et carte sont écrits et entretenus à la main. |
@@ -85,7 +85,7 @@ Trois flux indépendants alimentent le même dépôt : les données, le contenu
 PHP ni de MySQL. Aucune panne ni faille de la future API ne peut l'altérer.
 
 **Le système se dégrade bien.** Si OpenPowerlifting disparaît ou change de
-format, la mise à jour mensuelle échoue et le site garde ses dernières données.
+format, la mise à jour quotidienne échoue et le site garde ses dernières données.
 Si OVH tombe, rien n'est perdu : tout le site se reconstruit depuis le dépôt.
 
 ---
@@ -148,9 +148,14 @@ publiée dans le DNS. Point fragile : la clé vit sur le serveur seul, et
 
 ### 4.4 Aucune alerte
 
-Rien ne signale une panne du site, un échec de la mise à jour mensuelle ou un
-formulaire cassé. Les données du 1er septembre, bien commitées mais jamais
-déployées, sont restées invisibles jusqu'au 10 septembre.
+Rien ne signale une panne du site ou un formulaire cassé. Les données du
+1er septembre, bien commitées mais jamais déployées, sont restées invisibles
+jusqu'au 10 septembre.
+
+Depuis le 28 décembre 2026, deux signaux arrivent par courriel, sous forme
+d'issues : les compétitions à trier, et le récapitulatif des nouveaux scores
+du lundi. Une semaine sans récapitulatif peut donc vouloir dire « aucun
+nouveau score » comme « robot en panne » : l'onglet Actions tranche.
 
 **Correctif** : une sonde de disponibilité externe, qui n'ajoute aucun script au
 site et ne pose donc aucune question de consentement. Et une dernière étape au
@@ -192,7 +197,7 @@ coupe tout le site : décision en attente de l'auteur.
 ### 4.9 Des chiffres écrits en dur dans la documentation
 
 Les documents parlent de 436 pages et de 266 athlètes classés. On en compte
-aujourd'hui 492 et 312. Chaque mise à jour mensuelle les périme. Mieux vaut
+aujourd'hui 492 et 312. Chaque mise à jour des données les périme. Mieux vaut
 écrire l'ordre de grandeur, ou la commande qui donne le chiffre.
 
 ### 4.10 Trois pièces partagées, ajoutées en octobre 2026
@@ -243,7 +248,7 @@ athlètes sur une seule page. Son poids suit leur nombre : 981 Ko pour 312.
 | Plus de quelques centaines de comptes actifs | Limites de processus PHP de l'offre mutualisée, file de modération. |
 | Un second contributeur | Branche `main` protégée, relecture par PR. Le CMS devra alors passer par des branches. |
 | Plaintes sur la lenteur | Un CDN doté d'un point de présence proche. Contrepartie : un intermédiaire voit passer les visiteurs, ce qui se déclare dans la page de confidentialité. |
-| OpenPowerlifting change de format | Le script mensuel échoue sans rien casser. Adapter `scripts/lib/opl.mjs`. |
+| OpenPowerlifting change de format | Le script quotidien échoue sans rien casser. Adapter `scripts/lib/opl.mjs`. |
 
 ---
 
