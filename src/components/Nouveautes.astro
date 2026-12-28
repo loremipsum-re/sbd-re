@@ -12,7 +12,8 @@
  * UNE FOIS PAR VISITEUR. Le navigateur garde la dernière version vue
  * (`sbd-version-vue`). Sans elle, la carte part de la 1.10, l'ouverture de la
  * communauté : ce sont les nouveautés qu'un habitué du classement n'a pas
- * encore vues. Fermer la carte, ou lire /mises-a-jour/, la marque vue.
+ * encore vues. La montrer une fois, la fermer, ou lire /mises-a-jour/, la
+ * marque vue : elle ne suit pas le visiteur sur la page d'après.
  * Stockage refusé : la carte ne s'affiche pas, plutôt qu'à chaque page.
  *
  * Elle attend la réponse à la bannière de consentement : deux bandeaux à la
@@ -112,7 +113,20 @@ const annonces = JOURNAL.filter((e) => e.nature === 'fonction' && e.version).sli
         // Effacée pour une autre couche, elle reviendra : lib/couches.ts lui
         // garde sa place. Pas quand elle attend un écran plus grand.
         carte.toggleAttribute('data-retour', !fermee && autre && !attend);
+        if (!carte.hidden) montree = true;
       };
+      /*
+       * VUE DÈS QU'ELLE A ÉTÉ MONTRÉE, depuis le 28 décembre 2026. Elle ne
+       * se marquait vue qu'à la fermeture : sans geste, elle suivait le
+       * visiteur de page en page, 284 px sur 1 180 à 820 px de large, quatre
+       * pages d'affilée dans le parcours mesuré (audit UX, T7). Montrée sur
+       * une page, elle ne revient pas sur la suivante. Effacée pour une autre
+       * couche, ou en attente d'un écran plus grand, elle n'a pas été vue.
+       */
+      let montree = false;
+      addEventListener('pagehide', () => {
+        if (montree) marquerVue();
+      });
       const fermer = () => {
         fermee = true;
         marquerVue();
