@@ -40,8 +40,8 @@ L'[Open de la Fournaise](/competitions/open-de-la-fournaise/) comptait
 16 athlètes le 18 janvier 2026. Le Fanm Kapab Contest réunissait 5 athlètes,
 toutes des femmes, le 8 mars 2026 au Tampon.
 
-Chaque compétition entre au classement et aux records du site à la mise à jour
-mensuelle qui suit la publication de ses résultats par OpenPowerlifting.
+Chaque compétition entre au classement et aux records du site au plus tard le
+lendemain de la publication de ses résultats par OpenPowerlifting.
 
 ## Les rendez-vous nationaux
 

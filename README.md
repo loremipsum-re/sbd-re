@@ -5,7 +5,7 @@ développé couché, soulevé de terre) de La Réunion, à partir des seuls rés
 officiels de compétition.
 
 - **Techno** : [Astro](https://astro.build) en sortie statique, TypeScript, CSS écrit à la main.
-- **Données** : le jeu public d'[OpenPowerlifting](https://www.openpowerlifting.org), régénéré chaque mois.
+- **Données** : le jeu public d'[OpenPowerlifting](https://www.openpowerlifting.org), vérifié chaque jour et régénéré dès qu'il change.
 - **Hébergement** : mutualisé OVH, alimenté par GitHub Actions en SFTP (rsync sur SSH).
 
 ---
@@ -15,7 +15,7 @@ officiels de compétition.
 ```
    Dump OpenPowerlifting (168 Mo, 4 millions de lignes)
                     │
-                    │  cron mensuel : 1er du mois, 8 h à La Réunion
+                    │  cron quotidien, 8 h à La Réunion, si l'empreinte a changé
                     ▼
         GitHub Actions ── update-data.mjs ──> src/data/results.json
                     │                                │
@@ -72,6 +72,7 @@ répercute immédiatement dans le navigateur.
 | `npm run data:update` | Régénère `src/data/results.json` depuis OpenPowerlifting |
 | `npm run data:explore` | Analyse le dump sans rien produire (outil de diagnostic) |
 | `npm run fonts:update` | Retélécharge les polices et régénère `src/styles/fonts.css` |
+| `node scripts/recap-scores.mjs --depuis <commit>` | Résume les nouveaux scores depuis un commit : résultats, records battus, nouveaux athlètes |
 
 ---
 
@@ -143,17 +144,23 @@ constaté : des tournois lycéens texans attribués à un athlète réunionnais 
 même nom. `data/exterieur-exclude.json` sert à corriger ces cas, par nom, par
 fédération ou par date.
 
-### Routine mensuelle
+### Routine quotidienne
 
-Le workflow s'occupe de tout. Ta seule tâche, occasionnelle : ouvrir
-`data/meets-candidates.json` après une mise à jour. S'il contient des
-compétitions, décide pour chacune :
+Le workflow s'occupe de tout, chaque matin. Ta seule tâche, occasionnelle :
+trier les compétitions de `data/meets-candidates.json`. Tu n'as pas à aller
+les chercher : dès qu'il y en a, une issue **« Compétitions à trier »** s'ouvre
+sur GitHub et t'arrive par courriel. Pour chacune :
 
 - **réunionnaise** → recopie l'entrée dans `meets-include.json` ;
 - **métropolitaine** → recopie-la dans `meets-exclude.json` pour ne plus la revoir ;
 - **doute** → laisse-la, elle n'est pas publiée.
 
-Puis relance `npm run data:update` et envoie sur GitHub.
+Tu peux le faire directement sur github.com, avec le crayon du fichier. Dès
+que le fichier arrive dans `main`, les données se régénèrent, le site se
+redéploie, et l'issue se ferme quand la liste est vide.
+
+Chaque lundi, s'il y a eu de nouveaux scores, une issue
+**« Nouveaux scores »** les résume : voir [Automatisations](#automatisations).
 
 ### Périmètre retenu
 
@@ -292,16 +299,66 @@ Ensuite, chaque envoi sur `main` déclenche un déploiement automatique.
 
 ---
 
+## Automatisations
+
+Six workflows dans `.github/workflows/`. Aucun ne demande d'intervention
+pour tourner ; trois réglages sont à faire une fois, plus bas.
+
+| Workflow | Quand | Ce qu'il fait |
+|---|---|---|
+| `update-data.yml` | Chaque jour, 8 h à La Réunion | Lit l'empreinte du fichier OpenPowerlifting. Si elle est nouvelle, régénère les données, vérifie et construit le site, commite s'il y a du nouveau, puis lance le déploiement. Tient à jour l'issue « Compétitions à trier ». |
+| `recap-hebdo.yml` | Le lundi, 8 h à La Réunion | S'il y a de nouveaux scores depuis le dernier récapitulatif, ouvre une issue qui les résume (compétitions, records battus, nouveaux athlètes, hors de l'île), et ferme la précédente. GitHub l'envoie par courriel. |
+| `verifier.yml` | À chaque pull request vers `main` | Types, chargement du PHP, construction complète. |
+| `fusion-auto.yml` | Quand `verifier.yml` passe au vert | Fusionne la pull request puis lance le déploiement, **seulement** si elle vient de ce dépôt et de son propriétaire, n'est pas un brouillon, ne porte pas l'étiquette `pas-de-fusion-auto`, et ne touche aucun fichier sensible. Sinon, elle attend une fusion à la main. |
+| `relecture-claude.yml` | À chaque pull request qui touche un fichier sensible | Claude relit le diff et commente, en français : autorisation PHP, injections, secrets, consentement, droits des workflows. |
+| `deploy.yml` | À chaque push sur `main`, ou à la demande des autres | Vérifie, construit, dépose chez OVH en SFTP. |
+
+**Les fichiers sensibles** sont listés, avec la raison de chacun, dans
+[`.github/fichiers-sensibles.txt`](.github/fichiers-sensibles.txt) : l'API
+PHP, la base, les workflows, les scripts, le CMS, la configuration d'Astro, le
+middleware, le consentement, `.gitignore`. Les dépendances y comptent dès que
+`package.json` change au-delà du numéro de version. Mesuré sur les 30
+dernières pull requests : 8 seraient parties seules, 22 auraient attendu.
+
+**Pour empêcher une fusion automatique**, ouvre la pull request en brouillon,
+ou pose-lui l'étiquette `pas-de-fusion-auto`.
+
+### Les trois réglages à faire une fois
+
+1. **La clé de Claude, pour la relecture.** Crée une clé sur
+   [platform.claude.com](https://platform.claude.com), puis sur GitHub :
+   *Settings → Secrets and variables → Actions → New repository secret*, nom
+   `ANTHROPIC_API_KEY`. Fixe aussi un plafond de dépense dans la console.
+   Sans ce secret, tout le reste fonctionne : la relecture est seulement sautée.
+2. **Recevoir les issues par courriel.** Sur GitHub : ton avatar → *Settings →
+   Notifications*, vérifie que *Email* est coché pour *Participating,
+   @mentions and custom*. Les issues du robot t'assignent et te mentionnent.
+3. **Le droit de fusionner.** Sur le dépôt : *Settings → General → Pull
+   Requests*, laisse *Allow merge commits* coché, c'est la méthode employée.
+
+### Ce que le jeton de GitHub ne déclenche pas
+
+Une action faite avec le jeton d'un workflow (`GITHUB_TOKEN`) ne déclenche
+aucun autre workflow. D'où trois appels explicites : `update-data.yml` lance
+`deploy.yml` après son commit ; `fusion-auto.yml` lance `deploy.yml` après
+une fusion, et `update-data.yml` si la pull request a modifié le tri des
+compétitions. Voir [docs/parcours.md](docs/parcours.md), section 15.
+
+---
+
 ## Structure du projet
 
 ```
-├── .github/workflows/     Automatisation : mise à jour des données, déploiement
+├── .github/workflows/     Automatisation : données, récapitulatif, vérification, fusion, déploiement
+├── .github/scripts/       Scripts appelés par les workflows
+├── .github/fichiers-sensibles.txt  Ce qui n'est jamais fusionné automatiquement
 ├── data/                  Listes de compétitions (include / exclude / candidates)
 ├── db/                    Schéma MySQL de la partie communauté (pas encore branché)
 ├── scripts/
 │   ├── lib/opl.mjs        Téléchargement, cache, lecture en flux du dump
 │   ├── explore-meets.mjs  Diagnostic : ce que contient vraiment le dump
-│   └── update-data.mjs    Pipeline de production
+│   ├── update-data.mjs    Pipeline de production
+│   └── recap-scores.mjs   Résumé des nouveaux scores entre deux commits
 ├── public/                Copié tel quel dans dist/ : .htaccess, robots.txt
 └── src/
     ├── data/              results.json (généré) et next-meet.json (à la main)
@@ -425,8 +482,8 @@ blanc avant de basculer en sombre.
 
 **Le script de données est idempotent.** Deux exécutions sur le même dump,
 même à des jours différents, produisent des fichiers rigoureusement identiques,
-à l'octet près. C'est ce qui permet au workflow mensuel de ne commiter que s'il
-y a réellement du nouveau.
+à l'octet près. C'est ce qui permet au workflow quotidien de ne commiter que
+s'il y a réellement du nouveau.
 
 ---
 
@@ -436,8 +493,9 @@ y a réellement du nouveau.
   leur jeu de données téléchargeable ne contient pas d'identifiant de meet.
   Fabriquer une URL reviendrait à inventer un lien mort. Les fiches *athlètes*,
   elles, sont bien liées.
-- **La date d'aujourd'hui est celle du build.** Sur un site reconstruit une fois
-  par mois, une compétition passée peut rester annoncée quelques semaines.
+- **La date d'aujourd'hui est celle du build.** Le site n'est reconstruit qu'à
+  l'arrivée de données ou de code : une compétition passée peut rester
+  annoncée quelques jours.
 - **Les corrections de données passent par OpenPowerlifting.** Une performance
   fausse ou manquante doit leur être signalée : elle sera reprise ici à la mise
   à jour suivante.

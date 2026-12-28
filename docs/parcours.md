@@ -1080,3 +1080,105 @@ plus tôt, chaque ligne aurait été marquée « nouveau ». Une commune regroup
 les compétitions par le champ `meetTown`, qui ne sert jamais à en inclure
 une. La liste des compétitions devient un composant partagé par les trois
 pages qui la montrent.
+
+
+## 15. L'automatisation GitHub, 28 décembre 2026
+
+La demande de l'auteur : automatiser les nouveaux scores et les pull
+requests, « le plus sécurisé et le plus efficient », avec un récapitulatif
+hebdomadaire des nouveaux scores.
+
+### Les données chaque jour, par l'empreinte
+
+Mesuré le 28 décembre : OpenPowerlifting avait republié son fichier le 26, et
+cinq résultats du Championnat de France Élite du 18 décembre attendaient,
+absents du site jusqu'au 1er janvier. La source change presque chaque jour.
+
+Télécharger 170 Mo chaque jour pour rien n'aurait pas été efficient. Le
+serveur annonce dans l'en-tête `ETag` une empreinte du fichier, lisible en
+une requête de quelques octets. Le workflow la garde dans le cache de GitHub,
+une clé par version traitée, et ne régénère que si elle est nouvelle. Un
+cache effacé par GitHub coûte au pire une régénération sans commit, grâce à
+l'idempotence du script. L'adresse du fichier reste lue dans
+`scripts/lib/opl.mjs`, sa seule source.
+
+Deux ajouts au passage :
+
+- **Le site est construit avant le commit de données.** Une donnée inattendue
+  qui casserait la génération reste hors de `main`, au lieu d'y bloquer tous
+  les déploiements suivants.
+- **Le tri des compétitions candidates déclenche la régénération.** L'auteur
+  modifie `meets-include.json` sur github.com, et le reste suit. Le résumé du
+  workflow, seul signal jusqu'ici, devient une issue qui arrive par courriel.
+
+### Le récapitulatif : une issue plutôt qu'un courriel envoyé
+
+Envoyer un courriel depuis le workflow demandait de confier à GitHub le mot
+de passe d'une boîte, en secret. Une issue assignée à l'auteur produit le même
+courriel, envoyé par GitHub, sans aucun secret, et reste archivée.
+
+Le récapitulatif reprend `recordsPour()` de `src/lib/records.ts`, chargé par
+`runnerImport` de Vite, déjà installé avec Astro. Recopier les règles du
+record (total en full power, développé couché de toutes les compétitions,
+catégorie obligatoire) aurait fini par donner deux définitions, et un
+récapitulatif annonçant un record que le site n'affiche pas. Éprouvé sur
+l'historique : du 1er septembre au 24 décembre 2026, il trouve 32 records
+battus, dont les 807,5 kg de Gabriel Begue, tels que le site les affiche.
+
+Chaque récapitulatif note, invisible, le commit où il s'arrête, et le suivant
+repart de là. Une semaine où la tâche échoue ne perd donc aucun score. Une
+correction de la source sans nouveau résultat ne déclenche rien : la demande
+portait sur les nouveaux scores.
+
+### Les pull requests : fusion automatique, sauf fichiers sensibles
+
+Fusionner tout ce qui passe `verifier.yml` aurait été efficient, mais
+`verifier.yml` ne voit ni une faille d'autorisation dans le PHP, ni une
+dépendance douteuse, ni un workflow qui s'accorde des droits. Le compromis
+retenu : une liste de fichiers sensibles, `.github/fichiers-sensibles.txt`,
+chacun avec sa raison. Une pull request qui en touche un attend l'auteur, et
+Claude la relit pour lui.
+
+La liste a été mesurée sur l'historique avant d'être arrêtée :
+
+- **`CLAUDE.md` en est sorti.** 11 des 12 dernières pull requests le
+  modifient : sensible, il aurait bloqué presque tout, pour un fichier qui
+  ne s'exécute nulle part.
+- **`package.json` n'est sensible qu'au-delà de la version.** Chaque
+  livraison monte le numéro de version : sensible en entier, il aurait lui
+  aussi tout bloqué. Le script compare les deux fichiers sans leurs champs
+  `version`. La pull request #67 est bien retenue : elle mettait à jour
+  Astro.
+- Sur les 30 dernières pull requests, 8 seraient parties seules et 22
+  auraient attendu, presque toutes pour l'API PHP de la communauté.
+
+Quatre précautions, éprouvées par un faux `gh` sur dix cas (fork, autre
+auteur, brouillon, commit plus récent, étiquette de blocage, conflit,
+commentaire déjà posté…) :
+
+- **`workflow_run`, et non `pull_request`.** Le workflow de fusion est
+  toujours lu dans `main` : une pull request ne peut pas réécrire les règles
+  qui la jugent. Il a le droit d'écrire, donc il ne lance jamais le code de
+  la pull request ; il le compare seulement.
+- **`--match-head-commit`.** GitHub refuse la fusion si la branche a bougé
+  depuis la vérification : c'est exactement le commit vérifié qui part.
+- **`--no-renames`** dans la comparaison. Un fichier déplacé hors de
+  `public/api/` compte aussi sous son ancien chemin.
+- **Seul le propriétaire du dépôt.** Une pull request d'un fork ou d'un autre
+  compte n'est jamais fusionnée par le robot.
+
+### Le piège du jeton, une troisième fois
+
+Une fusion ou un push faits avec `GITHUB_TOKEN` ne déclenchent aucun autre
+workflow, la règle déjà rencontrée le 10 septembre. Trois conséquences :
+
+- `fusion-auto.yml` lance lui-même `deploy.yml` après une fusion, et
+  `update-data.yml` si la pull request a touché le tri des compétitions.
+- Les données continuent d'arriver par un **commit direct** sur `main`, et
+  non par une pull request. Une pull request ouverte avec ce jeton ne lance
+  pas `verifier.yml` : sa fusion automatique attendrait pour toujours, sauf
+  à créer un jeton personnel ou une application GitHub, un secret de plus à
+  protéger. La construction avant commit donne la même garantie.
+- La relecture de Claude passe par le jeton du workflow, et non par
+  l'application GitHub de Claude : aucune application tierce à installer, et
+  des droits limités à lire le code et commenter.
